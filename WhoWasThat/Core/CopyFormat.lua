@@ -1,4 +1,4 @@
--- The text players copy into a report: one player per line, "Full Name Player-xxxx-xxxxxxxx".
+-- The text players copy: one player per line, "Full Name Player-xxxx-xxxxxxxx".
 -- No notes or other details. Pure Lua.
 local _, ns = ...
 

@@ -23,7 +23,7 @@
   highlights what matched, and suggests close names when nothing matches.
 - Tick players to select them: click a row, Shift+click for a range, "Select all" for
   everyone in view, or "Select their group" on a grouped player.
-- Copy players for a report, one per line as `Full Name Player-xxxx-xxxxxxxx`: the
+- Copy players, one per line as `Full Name Player-xxxx-xxxxxxxx`: the
   selection from the footer, or one player from their row.
 - Star anyone to keep them forever, with an optional note (up to 250 characters). Edit
   notes from the row; hover the note icon to read it. Unstarring someone with a note asks

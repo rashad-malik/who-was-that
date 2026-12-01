@@ -1,11 +1,11 @@
 # Who Was That
 
-A small addon for **WoW: Forever** that remembers the players you group with, so you can
-report bad behaviour to your community later, even if they change their name.
+A small addon for **WoW: Forever** that keeps a record of the players you group with, by
+name and GUID, so you can find them later, even if they change their name.
 
 Every character has a **GUID**: a fixed ID like `Player-6945-00977D4A` that stays the same
-when they rename. Who Was That keeps each player's full name together with their GUID, so a
-report still points at the right person weeks later.
+when they rename. Who Was That keeps each player's full name together with their GUID, so
+the record still points at the right person weeks later.
 
 ## What it records
 
@@ -46,7 +46,7 @@ stay). Deleting that file with the game closed removes everything, settings incl
 **Good to know:** WoW only writes addon data to disk when you log out or reload. If the
 game crashes, anything recorded since your last logout or reload is lost. The **Save now**
 button in the window reloads your interface to save straight away; use it after a group you
-might want to report.
+want to be sure is kept.
 
 ## How to use it
 
@@ -62,14 +62,14 @@ might want to report.
   you're targeting right now, with their GUID, and buttons to keep or copy them.
 - **Right-click** a player's portrait or name in chat for **Keep (star)**.
 
-### Copying players for a report
+### Copying players
 
 1. Tick the players you want: click their rows, Shift+click to select a range, or hover a
    grouped player and choose **Select their group** to tick everyone from that group.
 2. Click **Copy N players** at the bottom.
 3. Press **Ctrl+C** (Cmd+C on a Mac). Addons aren't allowed to copy to your clipboard
    directly, so the text is selected and ready for you.
-4. Paste it into your report. Each player is one line:
+4. Paste it wherever you need it. Each player is one line:
 
 ```
 Fredward Lightsmith Player-6945-00977D4A

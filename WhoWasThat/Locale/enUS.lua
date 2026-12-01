@@ -83,7 +83,7 @@ L.DELETE_NOTE = "Delete note"
 L.EMPTY_STARRED = "No starred players yet. Click the star on anyone you want to keep for good."
 
 -- Settings
-L.SETTINGS_INTRO = "Who Was That remembers the players you group with, so you can report bad behaviour later, even if they rename."
+L.SETTINGS_INTRO = "Who Was That remembers the players you group with, by name and GUID, so you can find them later, even if they rename."
 L.KEEP_PLAYERS_FOR = "Keep players for"
 L.KEEP_DAYS = "%d days"
 L.KEEP_FOREVER = "Forever"

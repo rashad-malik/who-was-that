@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Who Was That
-## Notes: Remembers the players you group with, by name and GUID, so you can report bad behaviour later, even if they rename.
+## Notes: Remembers the players you group with, by name and GUID, so you can find them later, even if they rename.
 ## Author: rashad-malik
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\Ability_Rogue_Disguise
