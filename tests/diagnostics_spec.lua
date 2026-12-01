@@ -63,6 +63,29 @@ describe("/wwt check", function()
         assert.matches('"A||cff"', joined(w.chat), 1, true)
     end)
 
+    it("says when I'm not in a group", function()
+        ns.Diagnostics.Run()
+        assert.matches("Whole group: not in a group", joined(w.chat), 1, true)
+    end)
+
+    it("checks everyone in a raid, not just my party", function()
+        w.setGroup("raid", {
+            Fake.member("A", "One", "000A"),
+            Fake.member("B", "Two", "000B", { guid = Fake.secret() }),
+            Fake.member("C", "Three", "000C", { first = Fake.secret() }),
+            Fake.member("D", "Four", "000D"),
+        })
+        ns.Diagnostics.Run()
+        assert.matches("Whole raid of 4: 3 GUIDs seen, 1 hidden, 0 not loaded yet; 1 names hidden",
+            joined(w.chat), 1, true)
+    end)
+
+    it("leaves me out of the raid count", function()
+        w.setGroup("raid", { Fake.member("A", "One", "000A") })
+        ns.Diagnostics.Run()
+        assert.matches("Whole raid of 1: 1 GUIDs seen", joined(w.chat), 1, true)
+    end)
+
     it("reports saved data stats", function()
         ns.db.players.a = { n = "A", ls = 1764500000, st = true }
         ns.Diagnostics.Run()

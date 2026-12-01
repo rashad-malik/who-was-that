@@ -135,6 +135,14 @@ function Diagnostics.Build(L, facts)
         end
         add(L.CHECK_GUID_LINE:format(g.unit, value))
     end
+    local group = facts.group
+    if not group then
+        add(MUTED .. L.CHECK_GROUP_NONE .. RESET)
+    else
+        local groupColour = (group.hidden > 0 or group.namesHidden > 0) and WARN or GOOD
+        add(groupColour .. L.CHECK_GROUP:format(group.raid and L.CHECK_RAID or L.CHECK_PARTY, group.total,
+            group.seen, group.hidden, group.missing, group.namesHidden) .. RESET)
+    end
 
     -- Data
     local s = facts.stats
@@ -161,6 +169,32 @@ Diagnostics.ATLASES = {
     "uitools-icon-close",
 }
 
+-- Everyone else in my party or raid (every subgroup): how many GUIDs and names the game
+-- shows us. nil when not grouped.
+function Diagnostics.GroupSummary()
+    local Compat = ns.Compat
+    local units, inRaid = Compat.GetGroupUnits()
+    if not units then return nil end
+    local me = Compat.GetUnitGUID("player")
+    local summary = { raid = inRaid, total = 0, seen = 0, hidden = 0, missing = 0, namesHidden = 0 }
+    for _, unit in ipairs(units) do
+        local guid, secret = Compat.GetUnitGUID(unit)
+        if not (guid and guid == me) and (secret or Compat.UnitExists(unit)) then
+            summary.total = summary.total + 1
+            if secret then
+                summary.hidden = summary.hidden + 1
+            elseif guid then
+                summary.seen = summary.seen + 1
+            else
+                summary.missing = summary.missing + 1
+            end
+            local _, nameSecret = Compat.GetFullName(unit)
+            if nameSecret then summary.namesHidden = summary.namesHidden + 1 end
+        end
+    end
+    return summary
+end
+
 function Diagnostics.Run()
     local Compat, L = ns.Compat, ns.L
     local api = {}
@@ -186,6 +220,7 @@ function Diagnostics.Run()
         api = api,
         highlight = Diagnostics.HIGHLIGHT,
         atlases = atlases,
+        group = Diagnostics.GroupSummary(),
         recording = { paused = paused, reason = reason, detail = detail },
         inBattleground = Compat.IsInBattleground(),
         restrictions = Compat.GetRestrictions(),
