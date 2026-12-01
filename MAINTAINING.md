@@ -86,6 +86,10 @@ The addon ships a single `WhoWasThat_Camelot.toc` ("Camelot" is Forever's game t
 | `UI/ScrollList.lua` | Virtual list: ScrollBox, or our own fallback. |
 | `UI/Rows.lua` | Day heading and player rows, hover details. |
 | `UI/Window.lua` | The main window. |
+| `UI/Card.lua` | The target card, including the paused notice. |
+| `UI/MinimapButton.lua` | The minimap button (snaps to the edge after a drag). |
+| `UI/Integrations.lua` | Addon compartment, right-click menus, key bindings. |
+| `Bindings.xml` | Key bindings; the game loads it by itself (not in the TOC). |
 | `Core/Commands.lua` | `/wwt`. |
 | `Core/Main.lua` | Start-up, recording state, pruning. Loaded last. |
 | `Core/ApiUsage.lua` | Generated from `tools/api_usage.txt`. Don't edit by hand. |

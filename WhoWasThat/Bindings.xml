@@ -1,0 +1,11 @@
+<Bindings>
+    <Binding name="WHOWASTHAT_WINDOW" header="WHOWASTHAT" category="ADDONS">
+        WhoWasThatBindings.ToggleWindow()
+    </Binding>
+    <Binding name="WHOWASTHAT_CARD" category="ADDONS">
+        WhoWasThatBindings.ToggleCard()
+    </Binding>
+    <Binding name="WHOWASTHAT_STAR" category="ADDONS">
+        WhoWasThatBindings.StarTarget()
+    </Binding>
+</Bindings>

@@ -9,6 +9,13 @@
   Hover a player for full details and their GUID.
 - The This session tab: players you target or who whisper you since login, kept in
   memory only. Two settings can also keep them in the log (both off by default).
+- The target card follows your target: full name, class, level, guild and GUID, with
+  Keep and Copy. Open it from the minimap button (click) or `/wwt card`.
+- A minimap button (drag it around the edge) and an entry in the addons button.
+- "Keep (star)" on player right-click menus.
+- Key bindings: open the window, show the target card, star your target.
+- Recording pauses in battlegrounds, where the game hides who players are, and starts
+  again when you leave. The target card says so.
 - Tick players to select them: click a row, Shift+click for a range, "Select all" for
   everyone in view, or "Select their group" on a grouped player.
 - Copy players for a report, one per line as `Full Name Player-xxxx-xxxxxxxx`: the
