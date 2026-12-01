@@ -16,6 +16,7 @@ Core\Store.lua
 Core\Session.lua
 Core\Format.lua
 Core\ListModel.lua
+Core\Search.lua
 Core\Selection.lua
 Core\CopyFormat.lua
 Core\Recording.lua
