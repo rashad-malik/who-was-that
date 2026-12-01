@@ -157,6 +157,13 @@ function Fake.install()
     G.CreateFont = function(name) return newObject("Font", name) end
     G.GameFontHighlight = newObject("Font", "GameFontHighlight")
     G.UISpecialFrames = {}
+    -- The game's tooltip: records its owner and lines.
+    G.GameTooltip = newObject("GameTooltip", "GameTooltip")
+    G.GameTooltip.shown = false
+    function G.GameTooltip.SetOwner(self, owner) self.owner, self.lines = owner, {} end
+    function G.GameTooltip.SetText(self, text) self.lines = { text } end
+    function G.GameTooltip.AddLine(self, text) self.lines[#self.lines + 1] = text end
+    function G.GameTooltip.IsOwned(self, owner) return self.owner == owner end
     G.Minimap = newObject("Frame", "Minimap")
     G.Minimap.width, G.Minimap.cx, G.Minimap.cy = 140, 1000, 700
     w.compartment = {}

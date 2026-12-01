@@ -229,6 +229,26 @@ function Compat.SetIcon(texture, atlas, file)
     return false
 end
 
+-- The game's own tooltip, shown at once. Only for things that live in the game's UI
+-- rather than ours (the minimap button), where players expect the standard behaviour.
+-- lines: { { text =, r =, g =, b = } }; the first line is the title.
+function Compat.ShowGameTooltip(owner, lines)
+    if not (GameTooltip and GameTooltip.SetOwner) then return end
+    GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
+    for i, l in ipairs(lines) do
+        if i == 1 then
+            GameTooltip:SetText(l.text, l.r or 1, l.g or 1, l.b or 1)
+        else
+            GameTooltip:AddLine(l.text, l.r or 1, l.g or 1, l.b or 1)
+        end
+    end
+    GameTooltip:Show()
+end
+
+function Compat.HideGameTooltip(owner)
+    if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(owner) then GameTooltip:Hide() end
+end
+
 -- A font object from a font file. (WoW has no monospace font; Arial Narrow keeps GUIDs
 -- compact and clear.)
 function Compat.MakeFontFromFile(name, path, size)

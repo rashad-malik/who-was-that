@@ -52,6 +52,17 @@ describe("ways in", function()
             assert.is_true(ns.Card.IsShown())
         end)
 
+        it("shows the game's own tooltip at once, without our fade", function()
+            Fake.run(button(), "OnEnter")
+            assert.is_true(_G.GameTooltip:IsShown())
+            assert.equals(button(), _G.GameTooltip.owner)
+            assert.equals("Who Was That", _G.GameTooltip.lines[1])
+            assert.equals(4, #_G.GameTooltip.lines)
+            assert.is_false(ns.Tips.IsShown())
+            Fake.run(button(), "OnLeave")
+            assert.is_false(_G.GameTooltip:IsShown())
+        end)
+
         it("can be turned off", function()
             ns.db.settings.minimap = false
             ns.MinimapButton.Apply()

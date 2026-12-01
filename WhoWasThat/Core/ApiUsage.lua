@@ -57,6 +57,7 @@ ns.ApiUsage = {
     { kind = "ui", name = "UNKNOWNOBJECT" },
     { kind = "ui", name = "UIParent" },
     { kind = "ui", name = "UISpecialFrames" },
+    { kind = "ui", name = "GameTooltip" },
     { kind = "ui", name = "GameFontHighlight" },
     { kind = "ui", name = "LOCALIZED_CLASS_NAMES_MALE" },
     { kind = "ui", name = "ScrollBoxConstants.RetainScrollPosition" },

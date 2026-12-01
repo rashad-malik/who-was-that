@@ -68,7 +68,7 @@ local function build(minimap)
         if mouseButton == "RightButton" then ns.Window.Toggle() else ns.Card.Toggle() end
     end)
     b:SetScript("OnDragStart", function()
-        ns.Tips.Leave()
+        Compat.HideGameTooltip(b)
         b:StartMoving()
     end)
     b:SetScript("OnDragStop", function()
@@ -81,12 +81,16 @@ local function build(minimap)
         b.justDragged = true
         Compat.After(0, function() b.justDragged = false end)
     end)
-    ns.Tips.Attach(b, {
-        { text = L.ADDON_TITLE },
-        { text = L.MINIMAP_TIP_LEFT, r = 0.6, g = 0.63, b = 0.68 },
-        { text = L.MINIMAP_TIP_RIGHT, r = 0.6, g = 0.63, b = 0.68 },
-        { text = L.MINIMAP_TIP_DRAG, r = 0.6, g = 0.63, b = 0.68 },
-    })
+    -- The game's standard tooltip, shown at once, like every other minimap button.
+    b:SetScript("OnEnter", function()
+        Compat.ShowGameTooltip(b, {
+            { text = L.ADDON_TITLE },
+            { text = L.MINIMAP_TIP_LEFT, r = 0.8, g = 0.8, b = 0.8 },
+            { text = L.MINIMAP_TIP_RIGHT, r = 0.8, g = 0.8, b = 0.8 },
+            { text = L.MINIMAP_TIP_DRAG, r = 0.8, g = 0.8, b = 0.8 },
+        })
+    end)
+    b:SetScript("OnLeave", function() Compat.HideGameTooltip(b) end)
     place(minimap)
 end
 
