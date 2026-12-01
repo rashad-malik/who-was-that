@@ -25,28 +25,8 @@ local function selectAll()
 end
 
 local function build()
-    local f = Compat.CreateFrame("Frame", CopyBox.NAME, nil, "BackdropTemplate")
+    local f = Theme.Dialog(CopyBox.NAME, 440, 240)
     frame = f
-    f:Hide()
-    Theme.Backdrop(f, { 0.05, 0.055, 0.065, 0.98 })
-    f:SetSize(440, 240)
-    f:SetPoint("CENTER", 0, 60)
-    f:SetFrameStrata("DIALOG")
-    f:SetToplevel(true)
-    f:SetClampedToScreen(true)
-    f:EnableMouse(true)
-    f:SetMovable(true)
-    f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", f.StopMovingOrSizing)
-    Compat.CloseOnEscape(CopyBox.NAME)
-
-    f.title = Theme.Text(f, "title", C.text)
-    f.title:SetPoint("TOPLEFT", 14, -12)
-
-    local close = Theme.IconButton(f, 14, "uitools-icon-close", "Interface\\Buttons\\UI-StopButton",
-        function() f:Hide() end, { { text = L.CLOSE } })
-    close:SetPoint("TOPRIGHT", -12, -12)
 
     local box = Compat.CreateFrame("Frame", nil, f, "BackdropTemplate")
     Theme.Backdrop(box, { 0, 0, 0, 0.35 })

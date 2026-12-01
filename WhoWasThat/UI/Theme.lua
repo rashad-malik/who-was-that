@@ -182,6 +182,78 @@ function Theme.Checkbox(parent)
     return box
 end
 
+-- Stars: Blizzard's favourite icons when the client has them, otherwise the star raid
+-- marker, which every client has. /wwt check lists which atlases exist.
+Theme.STAR_ON = { "auctionhouse-icon-favorite", "PetJournal-FavoritesIcon" }
+Theme.STAR_OFF = { "auctionhouse-icon-favorite-off" }
+Theme.STAR_FILE = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
+Theme.NOTE_FILE = "Interface\\Buttons\\UI-GuildButton-PublicNote-Up"
+
+function Theme.SetStarIcon(texture, starred)
+    if starred then
+        Compat.SetIcon(texture, Theme.STAR_ON, Theme.STAR_FILE)
+        texture:SetDesaturated(false)
+        texture:SetAlpha(1)
+    elseif Compat.SetIcon(texture, Theme.STAR_OFF) then
+        texture:SetDesaturated(false)
+        texture:SetAlpha(0.75)
+    else
+        Compat.SetIcon(texture, Theme.STAR_ON, Theme.STAR_FILE)
+        texture:SetDesaturated(true)
+        texture:SetAlpha(0.3)
+    end
+end
+
+-- A star toggle. Call SetStarred to show the state; onClick decides what happens.
+function Theme.StarButton(parent, size, onClick)
+    local b = Compat.CreateFrame("Button", nil, parent)
+    b:SetSize(size, size)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetAllPoints()
+    function b.SetStarred(self, starred)
+        self.starred = starred and true or false
+        Theme.SetStarIcon(self.icon, self.starred)
+        self.tooltip = { { text = self.starred and ns.L.STAR_ON_TIP or ns.L.STAR_OFF_TIP } }
+    end
+    b:SetStarred(false)
+    b:SetScript("OnEnter", function(self)
+        if not self.starred then self.icon:SetAlpha(0.8) end
+        Compat.ShowTooltip(self, self.tooltip)
+    end)
+    b:SetScript("OnLeave", function(self)
+        Theme.SetStarIcon(self.icon, self.starred)
+        Compat.HideTooltip()
+    end)
+    b:SetScript("OnClick", onClick)
+    return b
+end
+
+-- A small floating panel with a title and a close button, closed by Esc.
+function Theme.Dialog(name, width, height)
+    local f = Compat.CreateFrame("Frame", name, nil, "BackdropTemplate")
+    f:Hide()
+    Theme.Backdrop(f, { 0.05, 0.055, 0.065, 0.98 })
+    f:SetSize(width, height)
+    f:SetPoint("CENTER", 0, 60)
+    f:SetFrameStrata("DIALOG")
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    Compat.CloseOnEscape(name)
+
+    f.title = Theme.Text(f, "title", C.text)
+    f.title:SetPoint("TOPLEFT", 14, -12)
+    f.title:SetPoint("RIGHT", -36, 0)
+    f.closeButton = Theme.IconButton(f, 14, "uitools-icon-close", "Interface\\Buttons\\UI-StopButton",
+        function() f:Hide() end, { { text = ns.L.CLOSE } })
+    f.closeButton:SetPoint("TOPRIGHT", -12, -12)
+    return f
+end
+
 -- A coloured dot (circle when the client can mask textures).
 function Theme.Dot(parent, size)
     local dot = parent:CreateTexture(nil, "ARTWORK")

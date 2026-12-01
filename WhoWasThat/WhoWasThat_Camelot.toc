@@ -24,6 +24,9 @@ UI\Theme.lua
 UI\ScrollList.lua
 UI\Rows.lua
 UI\CopyBox.lua
+UI\NoteBox.lua
+UI\Confirm.lua
+UI\Stars.lua
 UI\Window.lua
 Core\Commands.lua
 Core\Main.lua

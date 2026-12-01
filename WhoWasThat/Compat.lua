@@ -209,12 +209,19 @@ function Compat.ClassName(classFile)
     return classFile:sub(1, 1) .. classFile:sub(2):lower()
 end
 
--- Use an atlas if this client has it, otherwise a texture file. Returns true for the atlas.
+function Compat.AtlasExists(atlas)
+    if not (C_Texture and C_Texture.GetAtlasInfo) then return false end
+    local ok, info = call(C_Texture.GetAtlasInfo, atlas)
+    return ok and info ~= nil
+end
+
+-- Use the first atlas this client has (atlas may be a name or a list of names), otherwise
+-- a texture file. Returns true when an atlas was used.
 function Compat.SetIcon(texture, atlas, file)
-    if atlas and C_Texture and C_Texture.GetAtlasInfo then
-        local ok, info = call(C_Texture.GetAtlasInfo, atlas)
-        if ok and info then
-            texture:SetAtlas(atlas)
+    local atlases = type(atlas) == "table" and atlas or { atlas }
+    for i = 1, #atlases do
+        if Compat.AtlasExists(atlases[i]) then
+            texture:SetAtlas(atlases[i])
             return true
         end
     end

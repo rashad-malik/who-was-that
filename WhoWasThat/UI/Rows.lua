@@ -45,6 +45,11 @@ function Rows.TooltipLines(guid, p)
             lines[#lines + 1] = { left = place, right = Format.DateTime(fmt, s.t) }
         end
     end
+    if p.nt then
+        lines[#lines + 1] = { text = " " }
+        lines[#lines + 1] = tinted(L.NOTE, C.muted)
+        lines[#lines + 1] = tinted(p.nt, C.text, true)
+    end
     lines[#lines + 1] = { text = " " }
     lines[#lines + 1] = { left = L.GUID, right = guid }
     return lines
@@ -64,17 +69,42 @@ Rows.context = {
 
 local TEXT_LEFT = Rows.PAD + 36   -- after the checkbox and the dot
 
--- Hover actions sit over the right end of the row; the text makes room for them.
+-- Lay out the hover links right to left, showing only the ones that apply.
+local function layoutActions(row)
+    local item = row.item
+    local p = item and item.p
+    local links = { row.copyButton }
+    row.noteLink:SetShown(ns.Store.CanEditNote(p))
+    if row.noteLink:IsShown() then
+        row.noteLink:SetLabel(p.nt and L.EDIT_NOTE or L.ADD_NOTE)
+        links[#links + 1] = row.noteLink
+    end
+    row.groupLink:SetShown(Rows.CanSelectGroup(item) and true or false)
+    if row.groupLink:IsShown() then links[#links + 1] = row.groupLink end
+    local width = 0
+    for i, link in ipairs(links) do
+        link:ClearAllPoints()
+        if i == 1 then
+            link:SetPoint("RIGHT", row.actions, "RIGHT")
+        else
+            link:SetPoint("RIGHT", links[i - 1], "LEFT", -10, 0)
+            width = width + 10
+        end
+        width = width + link:GetWidth()
+    end
+    row.actions:SetWidth(width)
+end
+
+-- Hover actions sit just left of the star; the text makes room for them.
 local function setHover(row, on)
     local item = row.item
-    on = on and item and not item.header
-    row.hover:SetShown(on and true or false)
-    row.actions:SetShown(on and true or false)
-    row.groupLink:SetShown((on and Rows.CanSelectGroup(item)) and true or false)
-    local edge, point = row, "RIGHT"
-    if on then edge, point = row.actions, "LEFT" end
-    row.details:SetPoint("RIGHT", edge, point, -Rows.PAD, 0)
-    row.line2:SetPoint("RIGHT", edge, point, -Rows.PAD, 0)
+    on = (on and item and not item.header) and true or false
+    row.hover:SetShown(on)
+    row.actions:SetShown(on)
+    if on then layoutActions(row) end
+    local edge = on and row.actions or row.rightEdge
+    row.details:SetPoint("RIGHT", edge, "LEFT", -Rows.PAD, 0)
+    row.line2:SetPoint("RIGHT", edge, "LEFT", -Rows.PAD, 0)
 end
 
 -- The mouse can move from the row onto its own buttons; only leave when it's gone.
@@ -116,19 +146,38 @@ local function build(row)
     row.line2 = Theme.Text(row, "small", C.faint)
     row.line2:SetPoint("TOPLEFT", TEXT_LEFT, -21)
 
-    -- Hover actions
+    -- Always on the right: the star, and a note icon when there's a note.
+    row.star = Theme.StarButton(row, 16, function() ns.Stars.Toggle(row.item.guid) end)
+    row.star:SetPoint("RIGHT", -Rows.PAD, 0)
+    row.rightEdge = row.star
+    row.noteIcon = Compat.CreateFrame("Button", nil, row)
+    row.noteIcon:SetSize(14, 14)
+    row.noteIcon:SetPoint("RIGHT", row.star, "LEFT", -6, 0)
+    row.noteIcon.icon = row.noteIcon:CreateTexture(nil, "ARTWORK")
+    row.noteIcon.icon:SetAllPoints()
+    row.noteIcon.icon:SetTexture(Theme.NOTE_FILE)
+    row.noteIcon:SetScript("OnClick", function() ns.Stars.EditNote(row.item.guid) end)
+    row.noteIcon:SetScript("OnEnter", function(self)
+        local p = row.item and row.item.p
+        if p and p.nt then
+            Compat.ShowTooltip(self, { tinted(L.NOTE, C.muted), tinted(p.nt, C.text, true) })
+        end
+    end)
+    row.noteIcon:SetScript("OnLeave", function()
+        Compat.HideTooltip()
+        onLeave(row)
+    end)
+
+    -- Hover actions, left of the star and note
     row.actions = Compat.CreateFrame("Frame", nil, row)
-    row.actions:SetPoint("RIGHT", -Rows.PAD, 0)
     row.actions:SetSize(150, 20)
     row.copyButton = Theme.Link(row.actions, L.COPY, function() Rows.context.onCopy(row.item) end)
     row.copyButton.tooltip = { { text = L.COPY_THIS_PLAYER } }
-    row.copyButton:SetPoint("RIGHT")
+    row.noteLink = Theme.Link(row.actions, L.ADD_NOTE, function() ns.Stars.EditNote(row.item.guid) end)
     row.groupLink = Theme.Link(row.actions, L.SELECT_THEIR_GROUP, function() Rows.context.onSelectGroup(row.item) end)
-    row.groupLink:SetPoint("RIGHT", row.copyButton, "LEFT", -10, 0)
-    for _, child in ipairs({ row.copyButton, row.groupLink }) do
+    for _, child in ipairs({ row.copyButton, row.noteLink, row.groupLink, row.star }) do
         child:HookScript("OnLeave", function() onLeave(row) end)
     end
-    setHover(row, false)
 
     row:RegisterForClicks("LeftButtonUp")
     row:SetScript("OnClick", function(self)
@@ -145,17 +194,18 @@ end
 
 local function showParts(row, isHeader)
     local header = { row.heading, row.rule }
-    local player = { row.check, row.dot, row.name, row.details, row.line2 }
+    local player = { row.check, row.dot, row.name, row.details, row.line2, row.star }
     for _, part in ipairs(header) do part:SetShown(isHeader) end
     for _, part in ipairs(player) do part:SetShown(not isHeader) end
+    if isHeader then row.noteIcon:Hide() end
 end
 
 function Rows.Init(row, item)
     if not row.built then build(row) end
     row.item = item
-    setHover(row, false)
     if item.header then
         showParts(row, true)
+        setHover(row, false)
         row.selectedBg:Hide()
         row.heading:SetText(item.header)
         return
@@ -168,8 +218,18 @@ function Rows.Init(row, item)
     row.dot:SetVertexColor(Compat.ClassColor(p.c))
     row.name:SetText(p.n or L.UNKNOWN)
     row.details:SetText(Format.Details(L, Compat.ClassName(p.c), p))
-    local s = p.s and p.s[1]
-    row.line2:SetText(s and Format.Sighting(L, Compat.FormatTime, s) or "")
+    row.star:SetStarred(p.st)
+    row.noteIcon:SetShown(p.nt ~= nil)
+    row.rightEdge = p.nt and row.noteIcon or row.star
+    row.actions:ClearAllPoints()
+    row.actions:SetPoint("RIGHT", row.rightEdge, "LEFT", -10, 0)
+    if item.showNote and p.nt then
+        row.line2:SetText(p.nt)
+    else
+        local s = p.s and p.s[1]
+        row.line2:SetText(s and Format.Sighting(L, Compat.FormatTime, s) or "")
+    end
+    setHover(row, false)
     -- Redrawn under the mouse (after a click): keep the hover actions up.
     if row:IsMouseOver() then setHover(row, true) end
 end

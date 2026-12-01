@@ -59,7 +59,7 @@ describe("main window", function()
     it("shows counts in the tab and footer", function()
         addPlayers(1284)
         w.slash("")
-        assert.equals("Log 1,284", window().logTab.label.text)
+        assert.equals("Log 1,284", window().tabs.log.label.text)
         assert.equals("1,284 players", window().count.text)
     end)
 

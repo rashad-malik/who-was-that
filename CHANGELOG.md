@@ -11,6 +11,10 @@
   everyone in view, or "Select their group" on a grouped player.
 - Copy players for a report, one per line as `Full Name Player-xxxx-xxxxxxxx`: the
   selection from the footer, or one player from their row.
+- Star anyone to keep them forever, with an optional note (up to 250 characters). Edit
+  notes from the row; hover the note icon to read it. Unstarring someone with a note asks
+  whether to keep it.
+- The Starred tab lists everyone you've starred, with their notes.
 - Old players are removed after 30 days, a few seconds after login. Starred players are
   always kept.
 - "Save now" writes your data to disk straight away.

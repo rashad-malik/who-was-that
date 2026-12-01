@@ -75,6 +75,13 @@ function Diagnostics.Build(L, facts)
     end
     if eventsUnknown then add("  " .. MUTED .. L.CHECK_EVENTS_UNKNOWN .. RESET) end
     if #optional > 0 then add("  " .. L.CHECK_UI_PARTS:format(table.concat(optional, ", "))) end
+    if facts.atlases then
+        local icons = {}
+        for _, a in ipairs(facts.atlases) do
+            icons[#icons + 1] = (a.exists and GOOD or BAD) .. a.name .. RESET
+        end
+        add("  " .. L.CHECK_ICONS:format(table.concat(icons, ", ")))
+    end
 
     -- Recording state
     local r = facts.recording
@@ -145,6 +152,15 @@ Diagnostics.HIGHLIGHT = {
     ["Minimap"] = true,
 }
 
+-- Icon atlases the UI tries first (each has a fallback). Listed so we know which look we get.
+Diagnostics.ATLASES = {
+    "auctionhouse-icon-favorite",
+    "auctionhouse-icon-favorite-off",
+    "PetJournal-FavoritesIcon",
+    "common-icon-checkmark",
+    "uitools-icon-close",
+}
+
 function Diagnostics.Run()
     local Compat, L = ns.Compat, ns.L
     local api = {}
@@ -159,12 +175,17 @@ function Diagnostics.Run()
             guids[#guids + 1] = { unit = unit, guid = guid, secret = secret }
         end
     end
+    local atlases = {}
+    for _, name in ipairs(Diagnostics.ATLASES) do
+        atlases[#atlases + 1] = { name = name, exists = Compat.AtlasExists(name) }
+    end
     local paused, reason, detail = ns.Main.GetRecordingState()
     local facts = {
         version = Compat.GetAddonVersion(),
         client = Compat.GetClientInfo(),
         api = api,
         highlight = Diagnostics.HIGHLIGHT,
+        atlases = atlases,
         recording = { paused = paused, reason = reason, detail = detail },
         inBattleground = Compat.IsInBattleground(),
         restrictions = Compat.GetRestrictions(),

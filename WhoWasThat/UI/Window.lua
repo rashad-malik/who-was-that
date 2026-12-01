@@ -130,8 +130,14 @@ function Window.Refresh()
     end
     dirty = false
     local all = players()
+    local tab = Window.CurrentTab()
     local filter = ui().filter or "all"
-    local items, count = ListModel.Build(all, filter, dayLabeller())
+    local items, count
+    if tab == "starred" then
+        items, count = ListModel.BuildStarred(all)
+    else
+        items, count = ListModel.Build(all, filter, dayLabeller())
+    end
     view = {}
     for _, item in ipairs(items) do
         if item.guid then view[#view + 1] = item.guid end
@@ -144,10 +150,19 @@ function Window.Refresh()
 
     local total = 0
     for _ in pairs(all) do total = total + 1 end
-    frame.logTab.label:SetText(L.TAB_LOG:format(Format.Thousands(total)))
+    frame.tabs.log:SetLabel(L.TAB_LOG:format(Format.Thousands(total)))
+    frame.tabs.starred:SetLabel(L.TAB_STARRED:format(Format.Thousands(ListModel.CountStarred(all))))
+    for key, button in pairs(frame.tabs) do button:SetActive(key == tab) end
     for key, chip in pairs(frame.chips) do chip:SetActive(key == filter) end
+    Window.LayoutChips(frame)
     if count == 0 then
-        frame.empty:SetText(filter == "all" and L.EMPTY_LOG or L.EMPTY_FILTER)
+        local empty = L.EMPTY_FILTER
+        if tab == "starred" then
+            empty = L.EMPTY_STARRED
+        elseif filter == "all" then
+            empty = L.EMPTY_LOG
+        end
+        frame.empty:SetText(empty)
         frame.empty:Show()
     else
         frame.empty:Hide()
@@ -186,6 +201,21 @@ end
 
 local function setFilter(key)
     ui().filter = key
+    Window.Refresh()
+end
+
+Window.TABS = { "log", "starred" }
+
+function Window.CurrentTab()
+    local tab = ui().tab
+    for _, key in ipairs(Window.TABS) do
+        if key == tab then return tab end
+    end
+    return "log"
+end
+
+function Window.SetTab(key)
+    ui().tab = key
     Window.Refresh()
 end
 
@@ -231,16 +261,43 @@ local function buildTabs(f, header)
     tabs:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, 0)
     tabs:SetHeight(34)
 
-    local tab = Compat.CreateFrame("Button", nil, tabs)
-    tab.label = Theme.Text(tab, "body", C.text)
-    tab.label:SetPoint("LEFT")
-    tab:SetPoint("LEFT", 14, 0)
-    tab:SetSize(120, 34)
-    tab.underline = Theme.Fill(tab, C.accent, "ARTWORK")
-    tab.underline:SetHeight(2)
-    tab.underline:SetPoint("BOTTOMLEFT", tab.label, "BOTTOMLEFT", 0, -9)
-    tab.underline:SetPoint("BOTTOMRIGHT", tab.label, "BOTTOMRIGHT", 0, -9)
-    f.logTab = tab
+    f.tabs = {}
+    local previous
+    for _, key in ipairs(Window.TABS) do
+        local tab = Compat.CreateFrame("Button", nil, tabs)
+        tab:SetHeight(34)
+        if key == "starred" then
+            tab.icon = tab:CreateTexture(nil, "ARTWORK")
+            tab.icon:SetSize(13, 13)
+            tab.icon:SetPoint("LEFT")
+            Theme.SetStarIcon(tab.icon, true)
+        end
+        tab.label = Theme.Text(tab, "body", C.text)
+        tab.label:SetPoint("LEFT", tab.icon and 17 or 0, 0)
+        tab.underline = Theme.Fill(tab, C.accent, "ARTWORK")
+        tab.underline:SetHeight(2)
+        tab.underline:SetPoint("BOTTOMLEFT", 0, 0)
+        tab.underline:SetPoint("BOTTOMRIGHT", 0, 0)
+        function tab.SetLabel(self, text)
+            self.label:SetText(text)
+            self:SetWidth(self.label:GetStringWidth() + (self.icon and 17 or 0))
+        end
+        function tab.SetActive(self, active)
+            self.active = active
+            self.underline:SetShown(active)
+            self.label:SetTextColor(unpack(active and C.text or C.muted))
+        end
+        tab:SetScript("OnClick", function() Window.SetTab(key) end)
+        tab:SetScript("OnEnter", function(self) self.label:SetTextColor(unpack(C.text)) end)
+        tab:SetScript("OnLeave", function(self) self:SetActive(self.active) end)
+        if previous then
+            tab:SetPoint("LEFT", previous, "RIGHT", 20, 0)
+        else
+            tab:SetPoint("LEFT", 14, 0)
+        end
+        f.tabs[key] = tab
+        previous = tab
+    end
     return tabs
 end
 
@@ -252,6 +309,13 @@ Window.SIDE_PAD = 12
 -- size their row to match. Runs whenever the window is resized.
 function Window.LayoutChips(f)
     local row = f.chipRow
+    -- Filters only apply to the Log.
+    local onLog = Window.CurrentTab() == "log"
+    row:SetShown(onLog)
+    if not onLog then
+        row:SetHeight(1)
+        return
+    end
     local right = f:GetWidth() - Window.SIDE_PAD
     local x, y = Window.SIDE_PAD, 0
     for _, key in ipairs(ListModel.FILTERS) do
@@ -398,4 +462,7 @@ function Window.IsShown()
     return frame ~= nil and frame:IsShown()
 end
 
-Signals.On("DataChanged", Window.QueueRefresh)
+-- now: refresh straight away (the player just clicked something) rather than batching.
+Signals.On("DataChanged", function(now)
+    if now then Window.Refresh() else Window.QueueRefresh() end
+end)
