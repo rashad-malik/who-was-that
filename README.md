@@ -97,6 +97,8 @@ Open them from the gear in the window, or **Options → AddOns → Who Was That*
 
 - How long to keep players: 7, 14, 30, 60 or 90 days, or forever. Starred players are
   always kept.
+- Skip short groups (on by default): only keep players who stay in your group for 10
+  seconds. Useful with layer-swap addons, which group you with strangers for a moment.
 - Also keep players you target in the log (off by default).
 - Also keep players who whisper you in the log (off by default).
 - Show the minimap button.

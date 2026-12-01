@@ -37,6 +37,7 @@ DB.DEFAULT_SETTINGS = {
     logTargets = false,
     logWhispers = false,
     minimap = true,
+    skipShortGroups = true,   -- e.g. layer-swap invites
 }
 
 -- MIGRATIONS[n] turns version n-1 data into version n. Never edit one that has shipped;

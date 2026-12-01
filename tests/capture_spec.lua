@@ -4,10 +4,12 @@ local Fake = require("helpers.fake_wow")
 describe("group capture", function()
     local w, ns
 
-    local function login(saved)
+    -- Most tests record straight away; "short groups" below covers the wait.
+    local function login(saved, keepWait)
         _G.WhoWasThatDB = saved
         ns = Addon.load()
         w.fire("ADDON_LOADED", "WhoWasThat")
+        if not keepWait then ns.db.settings.skipShortGroups = false end
         w.fire("PLAYER_ENTERING_WORLD", true, false)
         w.runTimers()
     end
@@ -180,6 +182,76 @@ describe("group capture", function()
         roster()
         assert.is_false(ns.Main.IsRecording())
         assert.is_nil(next(ns.db.players))
+    end)
+
+    describe("short groups", function()
+        local MIRA = "Player-1234-0000AAAA"
+        local FRED = "Player-1234-0000BBBB"
+
+        -- Roster change, then only the short throttle timer: the wait stays queued.
+        local function joinParty(members)
+            w.setGroup("party", members)
+            w.fire("GROUP_ROSTER_UPDATE")
+            w.runTimers(1)
+        end
+
+        it("are skipped by default", function()
+            login(nil, true)
+            assert.is_true(ns.db.settings.skipShortGroups)
+        end)
+
+        it("record a player once they've stayed 10 seconds", function()
+            login(nil, true)
+            joinParty({ mira })
+            assert.is_nil(ns.db.players[MIRA])
+            w.now = w.now + 10
+            w.runTimers()
+            assert.is_table(ns.db.players[MIRA])
+        end)
+
+        it("leave out a player who leaves within 10 seconds", function()
+            login(nil, true)
+            joinParty({ mira })
+            w.now = w.now + 4
+            w.setGroup(nil)
+            roster()
+            w.now = w.now + 10
+            w.runTimers()
+            assert.is_nil(ns.db.players[MIRA])
+        end)
+
+        it("only make newcomers wait", function()
+            login(nil, true)
+            joinParty({ mira })
+            w.now = w.now + 10
+            w.runTimers()
+            joinParty({ mira, fred })
+            assert.is_table(ns.db.players[MIRA])
+            assert.is_nil(ns.db.players[FRED])
+            w.now = w.now + 3
+            joinParty({ mira })
+            w.now = w.now + 10
+            w.runTimers()
+            assert.is_nil(ns.db.players[FRED])
+        end)
+
+        it("start the wait again for someone who comes back", function()
+            login(nil, true)
+            joinParty({ mira })
+            w.now = w.now + 5
+            joinParty({ fred })
+            w.now = w.now + 11
+            joinParty({ fred, mira })
+            assert.is_nil(ns.db.players[MIRA])
+            assert.is_table(ns.db.players[FRED])
+        end)
+
+        it("record straight away with the setting off", function()
+            login(nil, true)
+            ns.db.settings.skipShortGroups = false
+            joinParty({ mira })
+            assert.is_table(ns.db.players[MIRA])
+        end)
     end)
 
     describe("in a battleground", function()

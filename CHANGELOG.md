@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New setting, on by default: Skip short groups. Players are only kept once they've been
+  in your group for 10 seconds, so layer-swap invites don't fill the log.
+
 ## v0.1.0 (2026-12-01)
 
 First release.

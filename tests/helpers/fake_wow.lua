@@ -192,7 +192,7 @@ function Fake.install()
             table.insert(w.menus[tag], fn)
         end,
     }
-    G.C_Timer = { After = function(_, fn) w.timers[#w.timers + 1] = fn end }
+    G.C_Timer = { After = function(seconds, fn) w.timers[#w.timers + 1] = { fn = fn, seconds = seconds } end }
     G.C_EventUtils = { IsEventValid = function(event) return not w.invalidEvents[event] end }
     G.C_AddOns = {
         GetAddOnMetadata = function(_, key)
@@ -301,13 +301,17 @@ function Fake.install()
         end
     end
 
-    -- Run every queued timer, including ones queued while running (up to a limit).
-    function w.runTimers()
+    -- Run every queued timer, including ones queued while running (up to a limit). With
+    -- upTo, only timers of at most that many seconds run; the rest stay queued.
+    function w.runTimers(upTo)
         for _ = 1, 10 do
-            local due = w.timers
+            local due, later = {}, {}
+            for _, t in ipairs(w.timers) do
+                if upTo and t.seconds > upTo then later[#later + 1] = t else due[#due + 1] = t end
+            end
+            w.timers = later
             if #due == 0 then return end
-            w.timers = {}
-            for _, fn in ipairs(due) do fn() end
+            for _, t in ipairs(due) do t.fn() end
         end
     end
 

@@ -10,10 +10,25 @@ local Capture = {}
 ns.Capture = Capture
 
 Capture.THROTTLE = 0.5
+-- With the "skip short groups" setting on, a player is only recorded once they've been in
+-- the group this long, so quick invites (layer-swap addons, for example) leave nothing.
+Capture.MIN_GROUP_TIME = 10
 
 local sessionId      -- the current group session, once we're grouped
 local queued = false
 local rosterChanged = false
+local joined = {}    -- GUID -> when we first saw them in the current group
+local recheckAt      -- when a scan is already due for players still waiting
+
+-- Scan again once the first waiting player has been here long enough.
+local function recheckAfter(due)
+    if recheckAt and recheckAt <= due then return end
+    recheckAt = due
+    Compat.After(due - Compat.Now() + 0.1, function()
+        if recheckAt == due then recheckAt = nil end
+        Capture.QueueScan("details")
+    end)
+end
 
 -- reason: "roster" when the group itself may have changed. Only a roster change ends a
 -- session: right after login the game can briefly report no group before the roster loads.
@@ -22,6 +37,7 @@ function Capture.ScanGroup(reason)
     if not db then return end
     local units, inRaid = Compat.GetGroupUnits()
     if not units then
+        joined = {}
         if reason == "roster" and (sessionId or db.session) then
             Store.EndSession(db)
             sessionId = nil
@@ -34,14 +50,31 @@ function Capture.ScanGroup(reason)
     sessionId = sessionId or Store.SessionForGroup(db, now)
     Store.TouchSession(db, now)
     local sighting = { s = inRaid and Store.RAID or Store.GROUP, z = Compat.GetPlace(), i = sessionId }
-    local changed = false
+    local wait = db.settings.skipShortGroups and Capture.MIN_GROUP_TIME or 0
+    local present, complete, changed = {}, true, false
     for _, unit in ipairs(units) do
         local info, secret = Compat.GetUnitInfo(unit)
         if secret then
             ns.Main.NoteSecret()
-            if not ns.Main.InBattleground() then break end
-        elseif info and Store.Record(db, info.guid, info, sighting, now) then
-            changed = true
+            if not ns.Main.InBattleground() then
+                complete = false
+                break
+            end
+        elseif info then
+            present[info.guid] = true
+            joined[info.guid] = joined[info.guid] or now
+            local due = joined[info.guid] + wait
+            if now < due then
+                recheckAfter(due)
+            elseif Store.Record(db, info.guid, info, sighting, now) then
+                changed = true
+            end
+        end
+    end
+    -- Anyone who left starts their wait again if they come back.
+    if complete then
+        for guid in pairs(joined) do
+            if not present[guid] then joined[guid] = nil end
         end
     end
     if changed then Signals.Fire("DataChanged") end

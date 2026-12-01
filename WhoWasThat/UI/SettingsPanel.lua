@@ -32,6 +32,7 @@ function SettingsPanel.Refresh()
     if not s then return end
     for _, p in ipairs(panels) do
         for days, chip in pairs(p.keepChips) do chip:SetActive(s.keepDays == days) end
+        p.skipShortGroups:SetChecked(s.skipShortGroups)
         p.logTargets:SetChecked(s.logTargets)
         p.logWhispers:SetChecked(s.logWhispers)
         p.minimap:SetChecked(s.minimap)
@@ -106,22 +107,26 @@ local function build(p)
     keepNote:SetText(L.KEEP_FOR_NOTE)
 
     -- Switches
+    p.skipShortGroups = Theme.Toggle(p, L.SKIP_SHORT_GROUPS, L.SKIP_SHORT_GROUPS_NOTE,
+        function(on) set("skipShortGroups", on) end)
+    p.skipShortGroups:SetPoint("TOPLEFT", pad, -184)
+    p.skipShortGroups:SetPoint("RIGHT", -pad, 0)
     p.logTargets = Theme.Toggle(p, L.LOG_TARGETS, L.LOG_TARGETS_NOTE, function(on) set("logTargets", on) end)
-    p.logTargets:SetPoint("TOPLEFT", pad, -184)
+    p.logTargets:SetPoint("TOPLEFT", pad, -230)
     p.logTargets:SetPoint("RIGHT", -pad, 0)
     p.logWhispers = Theme.Toggle(p, L.LOG_WHISPERS, L.LOG_WHISPERS_NOTE, function(on) set("logWhispers", on) end)
-    p.logWhispers:SetPoint("TOPLEFT", pad, -230)
+    p.logWhispers:SetPoint("TOPLEFT", pad, -276)
     p.logWhispers:SetPoint("RIGHT", -pad, 0)
     p.minimap = Theme.Toggle(p, L.SHOW_MINIMAP, nil, function(on) set("minimap", on) end)
-    p.minimap:SetPoint("TOPLEFT", pad, -276)
+    p.minimap:SetPoint("TOPLEFT", pad, -322)
     p.minimap:SetPoint("RIGHT", -pad, 0)
 
     -- Delete all data
-    heading(p, L.DELETE_HEADING, -320)
+    heading(p, L.DELETE_HEADING, -366)
     p.deleteButton = Theme.Button(p, L.DELETE_BUTTON, confirmDelete)
     p.deleteButton:SetBackdropBorderColor(unpack(C.danger))
     p.deleteButton.label:SetTextColor(unpack(C.danger))
-    p.deleteButton:SetPoint("TOPLEFT", pad, -344)
+    p.deleteButton:SetPoint("TOPLEFT", pad, -390)
     local deleteNote = Theme.Text(p, "small", C.muted)
     deleteNote:SetPoint("LEFT", p.deleteButton, "RIGHT", 10, 0)
     deleteNote:SetPoint("RIGHT", -pad, 0)
@@ -130,7 +135,7 @@ local function build(p)
 
     -- Privacy and version
     local privacy = Theme.Text(p, "small", C.faint)
-    privacy:SetPoint("TOPLEFT", pad, -392)
+    privacy:SetPoint("TOPLEFT", pad, -438)
     privacy:SetPoint("RIGHT", -pad, 0)
     privacy:SetWordWrap(true)
     privacy:SetText(L.PRIVACY_LINE)
@@ -157,7 +162,7 @@ local fallback
 function SettingsPanel.Open()
     if category and Compat.OpenSettingsPage(category) then return end
     if not fallback then
-        fallback = Theme.Dialog("WhoWasThatSettings", 520, 470)
+        fallback = Theme.Dialog("WhoWasThatSettings", 520, 516)
         fallback.title:Hide()
         build(fallback)
     end
