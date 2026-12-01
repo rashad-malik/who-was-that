@@ -193,6 +193,16 @@ function Store.SetNote(db, guid, text)
     return true
 end
 
+-- "Delete all data": every saved player, star and note. Settings and window positions
+-- stay. Returns how many players were removed.
+function Store.DeleteAll(db)
+    local n = 0
+    for _ in pairs(db.players) do n = n + 1 end
+    db.players = {}
+    db.session = nil
+    return n
+end
+
 ---------------------------------------------------------------- retention
 
 -- Drop players not seen for keepDays (0 keeps everyone), then the oldest non-starred

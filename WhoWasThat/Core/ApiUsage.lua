@@ -64,6 +64,7 @@ ns.ApiUsage = {
     { kind = "ui", name = "Menu.ModifyMenu" },
     { kind = "ui", name = "Settings.RegisterCanvasLayoutCategory" },
     { kind = "ui", name = "Settings.RegisterAddOnCategory" },
+    { kind = "ui", name = "Settings.OpenToCategory" },
     { kind = "ui", name = "AddonCompartmentFrame.RegisterAddon" },
     { kind = "ui", name = "ScrollUtil.InitScrollBoxListWithScrollBar" },
     { kind = "ui", name = "Minimap" },

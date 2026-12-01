@@ -299,6 +299,13 @@ local function buildHeader(f)
         function() f:Hide() end)
     close:SetPoint("RIGHT", -10, 0)
 
+    local gear = Theme.IconButton(header, 16, nil, "Interface\\Icons\\INV_Misc_Gear_01",
+        function() ns.SettingsPanel.Open() end)
+    gear.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    gear.icon:SetDesaturated(true)
+    gear:SetPoint("RIGHT", close, "LEFT", -10, 0)
+    f.gear = gear
+
     local rule = header:CreateTexture(nil, "ARTWORK")
     rule:SetColorTexture(unpack(C.divider))
     rule:SetHeight(1)

@@ -291,6 +291,25 @@ function Compat.AddToCompartment(text, icon, onClick)
     }))
 end
 
+-- Our own panel as a page in the game's Settings (Options > AddOns). Returns the category,
+-- or nil if this client has no Settings system (then the caller shows the panel itself).
+function Compat.AddSettingsPage(frame, name)
+    if not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then
+        return nil
+    end
+    local ok, category = pcall(Settings.RegisterCanvasLayoutCategory, frame, name)
+    if not ok or not category then return nil end
+    if not pcall(Settings.RegisterAddOnCategory, category) then return nil end
+    return category
+end
+
+-- Open the Settings window at our page. Returns true when it worked.
+function Compat.OpenSettingsPage(category)
+    if not (category and Settings and Settings.OpenToCategory) then return false end
+    local id = (type(category.GetID) == "function" and category:GetID()) or category.ID
+    return (pcall(Settings.OpenToCategory, id))
+end
+
 -- Right-click menus on players: unit frames, chat names, the friends and raid lists.
 Compat.UNIT_MENU_TAGS = {
     "MENU_UNIT_PLAYER", "MENU_UNIT_ENEMY_PLAYER", "MENU_UNIT_PARTY", "MENU_UNIT_RAID_PLAYER",

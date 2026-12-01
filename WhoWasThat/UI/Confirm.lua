@@ -29,7 +29,8 @@ local function build()
     end
 end
 
--- buttons: { { label = "...", onClick = fn, primary = true }, ... }, right to left.
+-- buttons: { { label = "...", onClick = fn, primary = true, danger = true }, ... }, right
+-- to left. danger shows the button in red (for things that can't be undone).
 function Confirm.Show(title, text, buttons)
     if not frame then build() end
     frame.title:SetText(title)
@@ -41,7 +42,9 @@ function Confirm.Show(title, text, buttons)
         b:ClearAllPoints()
         if spec then
             b:SetLabel(spec.label)
-            b:SetBackdropBorderColor(unpack(spec.primary and C.accent or C.border))
+            local border = (spec.danger and C.danger) or (spec.primary and C.accent) or C.border
+            b:SetBackdropBorderColor(unpack(border))
+            b.label:SetTextColor(unpack(spec.danger and C.danger or C.text))
             if previous then
                 b:SetPoint("RIGHT", previous, "LEFT", -8, 0)
             else

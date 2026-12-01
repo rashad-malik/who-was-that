@@ -34,5 +34,6 @@ UI\Window.lua
 UI\Card.lua
 UI\MinimapButton.lua
 UI\Integrations.lua
+UI\SettingsPanel.lua
 Core\Commands.lua
 Core\Main.lua

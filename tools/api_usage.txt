@@ -90,6 +90,7 @@ ui ScrollBoxConstants.RetainScrollPosition
 ui Menu.ModifyMenu
 ui Settings.RegisterCanvasLayoutCategory
 ui Settings.RegisterAddOnCategory
+ui Settings.OpenToCategory
 ui AddonCompartmentFrame.RegisterAddon
 ui ScrollUtil.InitScrollBoxListWithScrollBar
 ui Minimap

@@ -172,6 +172,19 @@ function Fake.install()
     G.AddonCompartmentFrame = {
         RegisterAddon = function(_, spec) w.compartment[#w.compartment + 1] = spec end,
     }
+    -- The game's Settings window: records our page and whether it was opened.
+    G.Settings = {
+        RegisterCanvasLayoutCategory = function(frame, name)
+            w.settingsPage = { ID = 42, frame = frame, name = name }
+            function w.settingsPage.GetID(self) return self.ID end
+            return w.settingsPage
+        end,
+        RegisterAddOnCategory = function(category) w.settingsRegistered = category end,
+        OpenToCategory = function(id)
+            w.settingsOpened = id
+            w.settingsPage.frame:Show()
+        end,
+    }
     w.menus = {}
     G.Menu = {
         ModifyMenu = function(tag, fn)

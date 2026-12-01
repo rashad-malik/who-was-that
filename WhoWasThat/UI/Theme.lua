@@ -22,6 +22,7 @@ local C = {
     hover = { 1, 1, 1, 0.045 },
     selected = { 0.36, 0.62, 1, 0.14 },
     amber = { 0.98, 0.75, 0.3, 1 },
+    danger = { 0.95, 0.42, 0.42, 1 },
     amberBg = { 0.98, 0.75, 0.3, 0.1 },
     button = { 0.13, 0.14, 0.16, 1 },
     buttonHover = { 0.18, 0.19, 0.22, 1 },
@@ -180,6 +181,34 @@ function Theme.Checkbox(parent)
     function box.GetChecked(self) return self.checked end
     box:SetChecked(false)
     return box
+end
+
+-- A setting you switch on and off: checkbox, label, and an optional muted line under it.
+-- Clicking anywhere on it toggles; onChange(checked) runs after.
+function Theme.Toggle(parent, label, description, onChange)
+    local b = Compat.CreateFrame("Button", nil, parent)
+    b.check = Theme.Checkbox(b)
+    b.check:SetPoint("TOPLEFT", 0, -2)
+    b.label = Theme.Text(b, "body", C.text)
+    b.label:SetPoint("TOPLEFT", 24, 0)
+    b.label:SetText(label)
+    local height = 18
+    if description then
+        b.description = Theme.Text(b, "small", C.muted)
+        b.description:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -3)
+        b.description:SetText(description)
+        height = 36
+    end
+    b:SetHeight(height)
+    function b.SetChecked(self, checked) self.check:SetChecked(checked and true or false) end
+    function b.GetChecked(self) return self.check:GetChecked() end
+    b:SetScript("OnClick", function(self)
+        self:SetChecked(not self:GetChecked())
+        onChange(self:GetChecked())
+    end)
+    b:SetScript("OnEnter", function(self) self.label:SetTextColor(1, 1, 1, 1) end)
+    b:SetScript("OnLeave", function(self) self.label:SetTextColor(unpack(C.text)) end)
+    return b
 end
 
 -- Stars: Blizzard's favourite icons when the client has them, otherwise the star raid
