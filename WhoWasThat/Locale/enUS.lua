@@ -15,6 +15,34 @@ L.HELP_CHECK = "/wwt check  run a quick check of the game and your saved data"
 L.HELP_HELP = "/wwt help  show this list"
 L.NOT_YET = "That part isn't ready yet. It's coming in a later update."
 
+-- Main window
+L.CLOSE = "Close"
+L.TAB_LOG = "Log %s"
+L.FILTER_ALL = "Everyone"
+L.FILTER_GROUP = "Grouped"
+L.FILTER_TARGET = "Targeted"
+L.FILTER_WHISPER = "Whispered"
+L.FILTER_STARRED = "Starred"
+L.PLAYERS_SHOWN = "%s players"
+L.EMPTY_LOG = "Nobody here yet. Players you group with will show up here."
+L.EMPTY_FILTER = "Nobody matches this filter."
+L.SAVE_NOW = "Save now"
+L.SAVE_NOW_TIP = "Reloads your interface so the game writes your data to disk now. WoW only saves addon data when you log out or reload, so if the game crashes, anything recorded since then is lost."
+
+-- Players
+L.TODAY = "Today"
+L.YESTERDAY = "Yesterday"
+L.SOURCE_GROUP = "Grouped"
+L.SOURCE_RAID = "Raid"
+L.SOURCE_TARGET = "Targeted"
+L.SOURCE_WHISPER = "Whispered"
+L.NO_GUILD = "no guild"
+L.LEVEL = "Level %d"
+L.AS_OF = "As of %s"
+L.PREVIOUSLY = "Previously: %s"
+L.SEEN = "Seen"
+L.GUID = "GUID"
+
 -- Saved data
 L.DATA_FROM_NEWER_VERSION = "Your saved data comes from a newer version of Who Was That. Nothing will be recorded until you update, so your data stays safe."
 

@@ -1,0 +1,280 @@
+-- The main window. Built the first time it's shown.
+local _, ns = ...
+
+local Compat, Theme, Format, ListModel, Rows, ScrollList, Signals, L =
+    ns.Compat, ns.Theme, ns.Format, ns.ListModel, ns.Rows, ns.ScrollList, ns.Signals, ns.L
+local C = Theme.colors
+
+local Window = {}
+ns.Window = Window
+
+Window.NAME = "WhoWasThatWindow"
+Window.DEFAULT_WIDTH, Window.DEFAULT_HEIGHT = 460, 560
+Window.MIN_WIDTH, Window.MIN_HEIGHT = 380, 320
+Window.MAX_WIDTH, Window.MAX_HEIGHT = 900, 1100
+Window.REFRESH_DELAY = 0.2
+
+local frame
+local refreshQueued, dirty = false, true
+
+local FILTER_LABELS = {
+    all = "FILTER_ALL", group = "FILTER_GROUP", target = "FILTER_TARGET",
+    whisper = "FILTER_WHISPER", starred = "FILTER_STARRED",
+}
+
+local function ui()
+    local db = ns.db
+    return db and db.ui or {}
+end
+
+local function savePosition()
+    local point, _, relPoint, x, y = frame:GetPoint()
+    ui().window = {
+        p = point, rp = relPoint, x = math.floor(x + 0.5), y = math.floor(y + 0.5),
+        w = math.floor(frame:GetWidth() + 0.5), h = math.floor(frame:GetHeight() + 0.5),
+    }
+end
+
+local function restorePosition()
+    local pos = ui().window
+    frame:ClearAllPoints()
+    if type(pos) == "table" and pos.p then
+        frame:SetPoint(pos.p, frame:GetParent(), pos.rp, pos.x, pos.y)
+        frame:SetSize(
+            math.max(Window.MIN_WIDTH, math.min(pos.w or Window.DEFAULT_WIDTH, Window.MAX_WIDTH)),
+            math.max(Window.MIN_HEIGHT, math.min(pos.h or Window.DEFAULT_HEIGHT, Window.MAX_HEIGHT)))
+    else
+        frame:SetPoint("CENTER")
+        frame:SetSize(Window.DEFAULT_WIDTH, Window.DEFAULT_HEIGHT)
+    end
+end
+
+-- Day headings are worked out once per hour of time rather than once per player.
+local function dayLabeller()
+    local now, cache = Compat.Now(), {}
+    return function(t)
+        local bucket = t - t % 3600
+        local label = cache[bucket]
+        if not label then
+            label = Format.DayLabel(L, Compat.FormatTime, Compat.MakeTime, bucket, now)
+            cache[bucket] = label
+        end
+        return label
+    end
+end
+
+function Window.Refresh()
+    refreshQueued = false
+    if not frame or not frame:IsShown() then
+        dirty = true
+        return
+    end
+    dirty = false
+    local db = ns.db
+    local players = db and db.players or {}
+    local filter = ui().filter or "all"
+    local items, count = ListModel.Build(players, filter, dayLabeller())
+    frame.list:SetData(items)
+
+    local total = 0
+    for _ in pairs(players) do total = total + 1 end
+    frame.logTab.label:SetText(L.TAB_LOG:format(Format.Thousands(total)))
+    for key, chip in pairs(frame.chips) do chip:SetActive(key == filter) end
+    frame.count:SetText(L.PLAYERS_SHOWN:format(Format.Thousands(count)))
+    if count == 0 then
+        frame.empty:SetText(filter == "all" and L.EMPTY_LOG or L.EMPTY_FILTER)
+        frame.empty:Show()
+    else
+        frame.empty:Hide()
+    end
+end
+
+function Window.QueueRefresh()
+    if not frame or not frame:IsShown() then
+        dirty = true
+        return
+    end
+    if refreshQueued then return end
+    refreshQueued = true
+    Compat.After(Window.REFRESH_DELAY, Window.Refresh)
+end
+
+local function setFilter(key)
+    ui().filter = key
+    Window.Refresh()
+end
+
+local function buildHeader(f)
+    local header = Compat.CreateFrame("Frame", nil, f)
+    header:SetPoint("TOPLEFT", 1, -1)
+    header:SetPoint("TOPRIGHT", -1, -1)
+    header:SetHeight(36)
+    Theme.Fill(header, C.header):SetAllPoints()
+    header:EnableMouse(true)
+    header:RegisterForDrag("LeftButton")
+    header:SetScript("OnDragStart", function() f:StartMoving() end)
+    header:SetScript("OnDragStop", function()
+        f:StopMovingOrSizing()
+        savePosition()
+    end)
+
+    local icon = header:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(18, 18)
+    icon:SetPoint("LEFT", 12, 0)
+    icon:SetTexture(Theme.ICON)
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+
+    local title = Theme.Text(header, "title", C.text)
+    title:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+    title:SetText(L.ADDON_TITLE)
+
+    local close = Theme.IconButton(header, 16, "uitools-icon-close", "Interface\\Buttons\\UI-StopButton",
+        function() f:Hide() end, { { text = L.CLOSE } })
+    close:SetPoint("RIGHT", -10, 0)
+
+    local rule = header:CreateTexture(nil, "ARTWORK")
+    rule:SetColorTexture(unpack(C.divider))
+    rule:SetHeight(1)
+    rule:SetPoint("BOTTOMLEFT")
+    rule:SetPoint("BOTTOMRIGHT")
+    return header
+end
+
+local function buildTabs(f, header)
+    local tabs = Compat.CreateFrame("Frame", nil, f)
+    tabs:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, 0)
+    tabs:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, 0)
+    tabs:SetHeight(34)
+
+    local tab = Compat.CreateFrame("Button", nil, tabs)
+    tab.label = Theme.Text(tab, "body", C.text)
+    tab.label:SetPoint("LEFT")
+    tab:SetPoint("LEFT", 14, 0)
+    tab:SetSize(120, 34)
+    tab.underline = Theme.Fill(tab, C.accent, "ARTWORK")
+    tab.underline:SetHeight(2)
+    tab.underline:SetPoint("BOTTOMLEFT", tab.label, "BOTTOMLEFT", 0, -9)
+    tab.underline:SetPoint("BOTTOMRIGHT", tab.label, "BOTTOMRIGHT", 0, -9)
+    f.logTab = tab
+    return tabs
+end
+
+local function buildChips(f, above)
+    local row = Compat.CreateFrame("Frame", nil, f)
+    row:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -6)
+    row:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -6)
+    row:SetHeight(24)
+    f.chips = {}
+    local previous
+    for _, key in ipairs(ListModel.FILTERS) do
+        local chip = Theme.Chip(row, L[FILTER_LABELS[key]], function() setFilter(key) end)
+        if previous then
+            chip:SetPoint("LEFT", previous, "RIGHT", 6, 0)
+        else
+            chip:SetPoint("LEFT", 12, 0)
+        end
+        f.chips[key] = chip
+        previous = chip
+    end
+    return row
+end
+
+local function buildFooter(f)
+    local footer = Compat.CreateFrame("Frame", nil, f)
+    footer:SetPoint("BOTTOMLEFT", 1, 1)
+    footer:SetPoint("BOTTOMRIGHT", -1, 1)
+    footer:SetHeight(40)
+    Theme.Fill(footer, C.header):SetAllPoints()
+    local rule = footer:CreateTexture(nil, "ARTWORK")
+    rule:SetColorTexture(unpack(C.divider))
+    rule:SetHeight(1)
+    rule:SetPoint("TOPLEFT")
+    rule:SetPoint("TOPRIGHT")
+
+    f.count = Theme.Text(footer, "small", C.muted)
+    f.count:SetPoint("LEFT", 14, 0)
+
+    local save = Theme.Button(footer, L.SAVE_NOW, function() Compat.ReloadUI() end, {
+        { text = L.SAVE_NOW },
+        { text = L.SAVE_NOW_TIP, r = C.muted[1], g = C.muted[2], b = C.muted[3], wrap = true },
+    })
+    save:SetPoint("RIGHT", -24, 0)
+    f.saveButton = save
+
+    local grip = Compat.CreateFrame("Button", nil, f)
+    grip:SetSize(14, 14)
+    grip:SetPoint("BOTTOMRIGHT", -3, 3)
+    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+    grip:SetScript("OnMouseDown", function() f:StartSizing("BOTTOMRIGHT") end)
+    grip:SetScript("OnMouseUp", function()
+        f:StopMovingOrSizing()
+        savePosition()
+        Window.Refresh()
+    end)
+    return footer
+end
+
+local function build()
+    local f = Compat.CreateFrame("Frame", Window.NAME, nil, "BackdropTemplate")
+    frame = f
+    f:Hide()
+    Theme.Backdrop(f, C.bg)
+    f:SetFrameStrata("HIGH")
+    f:SetToplevel(true)
+    f:SetClampedToScreen(true)
+    f:SetMovable(true)
+    f:SetResizable(true)
+    if f.SetResizeBounds then
+        f:SetResizeBounds(Window.MIN_WIDTH, Window.MIN_HEIGHT, Window.MAX_WIDTH, Window.MAX_HEIGHT)
+    end
+    f:EnableMouse(true)
+    Compat.CloseOnEscape(Window.NAME)
+
+    local header = buildHeader(f)
+    local tabs = buildTabs(f, header)
+    local chips = buildChips(f, tabs)
+    local footer = buildFooter(f)
+
+    local area = Compat.CreateFrame("Frame", nil, f)
+    area:SetPoint("TOPLEFT", chips, "BOTTOMLEFT", 0, -6)
+    area:SetPoint("BOTTOMRIGHT", footer, "TOPRIGHT", 0, 0)
+
+    f.list = ScrollList.Create(area, Rows.Extent, Rows.Init)
+    f.list.box:SetPoint("TOPLEFT", area, "TOPLEFT", 0, 0)
+    f.list.box:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -14, 4)
+    f.list.bar:SetPoint("TOPLEFT", f.list.box, "TOPRIGHT", 3, 0)
+    f.list.bar:SetPoint("BOTTOMLEFT", f.list.box, "BOTTOMRIGHT", 3, 0)
+
+    f.empty = Theme.Text(area, "body", C.faint)
+    f.empty:SetPoint("CENTER", 0, 20)
+    f.empty:SetWidth(300)
+    f.empty:SetWordWrap(true)
+    f.empty:SetJustifyH("CENTER")
+
+    f:SetScript("OnShow", function()
+        if dirty then Window.Refresh() end
+    end)
+    restorePosition()
+end
+
+function Window.Show()
+    if not frame then build() end
+    frame:Show()
+    Window.Refresh()
+end
+
+function Window.Toggle()
+    if frame and frame:IsShown() then
+        frame:Hide()
+    else
+        Window.Show()
+    end
+end
+
+function Window.IsShown()
+    return frame ~= nil and frame:IsShown()
+end
+
+Signals.On("DataChanged", Window.QueueRefresh)

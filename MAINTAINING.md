@@ -72,9 +72,22 @@ The addon ships a single `WhoWasThat_Camelot.toc` ("Camelot" is Forever's game t
 | `Compat.lua` | The only file that talks to the game. Fix patches here. |
 | `Locale/enUS.lua` | Every piece of text the player sees. |
 | `Core/Names.lua` | Turns the game's name spellings into "First Last". |
+| `Core/Signals.lua` | Tiny message bus between the core and the UI. |
 | `Core/DB.lua` | Saved data shape, defaults and migrations. |
+| `Core/Store.lua` | Recording players, sightings, group sessions, pruning. |
+| `Core/Format.lua` | Text for the UI: days, times, "Rogue 26 · <Guild>". |
+| `Core/ListModel.lua` | What the Log shows: filter, order, day headings. |
 | `Core/Recording.lua` | Whether we're recording or paused, and why. |
+| `Core/Capture.lua` | Scans the group on roster and zone changes. |
 | `Core/Diagnostics.lua` | `/wwt check`. |
+| `UI/Theme.lua` | Colours, fonts, flat buttons, chips. |
+| `UI/ScrollList.lua` | Virtual list: ScrollBox, or our own fallback. |
+| `UI/Rows.lua` | Day heading and player rows, hover details. |
+| `UI/Window.lua` | The main window. |
 | `Core/Commands.lua` | `/wwt`. |
-| `Core/Main.lua` | Start-up and events. Loaded last. |
+| `Core/Main.lua` | Start-up, recording state, pruning. Loaded last. |
 | `Core/ApiUsage.lua` | Generated from `tools/api_usage.txt`. Don't edit by hand. |
+
+Pure modules (`Names`, `DB`, `Store`, `Format`, `ListModel`, `Recording`) take everything
+as arguments and are tested directly. The rest are tested against the fake game in
+`tests/helpers/fake_wow.lua`.

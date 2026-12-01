@@ -18,7 +18,7 @@ local function notYet()
 end
 
 Commands.HANDLERS = {
-    [""] = notYet,       -- the main window arrives in stage 2
+    [""] = function() ns.Window.Toggle() end,
     card = notYet,       -- the target card arrives in stage 6
     check = function() ns.Diagnostics.Run() end,
     help = printHelp,
