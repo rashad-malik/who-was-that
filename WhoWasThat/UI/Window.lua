@@ -159,23 +159,39 @@ local function buildTabs(f, header)
     return tabs
 end
 
+Window.CHIP_GAP = 6
+Window.CHIP_LINE = 28
+Window.SIDE_PAD = 12
+
+-- Place the chips left to right, starting a new line when the next one won't fit, and
+-- size their row to match. Runs whenever the window is resized.
+function Window.LayoutChips(f)
+    local row = f.chipRow
+    local right = f:GetWidth() - Window.SIDE_PAD
+    local x, y = Window.SIDE_PAD, 0
+    for _, key in ipairs(ListModel.FILTERS) do
+        local chip = f.chips[key]
+        local width = chip:GetWidth()
+        if x > Window.SIDE_PAD and x + width > right then
+            x, y = Window.SIDE_PAD, y + Window.CHIP_LINE
+        end
+        chip:ClearAllPoints()
+        chip:SetPoint("TOPLEFT", row, "TOPLEFT", x, -y)
+        x = x + width + Window.CHIP_GAP
+    end
+    row:SetHeight(y + Window.CHIP_LINE - 4)
+end
+
 local function buildChips(f, above)
     local row = Compat.CreateFrame("Frame", nil, f)
     row:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -6)
     row:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -6)
-    row:SetHeight(24)
+    f.chipRow = row
     f.chips = {}
-    local previous
     for _, key in ipairs(ListModel.FILTERS) do
-        local chip = Theme.Chip(row, L[FILTER_LABELS[key]], function() setFilter(key) end)
-        if previous then
-            chip:SetPoint("LEFT", previous, "RIGHT", 6, 0)
-        else
-            chip:SetPoint("LEFT", 12, 0)
-        end
-        f.chips[key] = chip
-        previous = chip
+        f.chips[key] = Theme.Chip(row, L[FILTER_LABELS[key]], function() setFilter(key) end)
     end
+    Window.LayoutChips(f)
     return row
 end
 
@@ -256,7 +272,9 @@ local function build()
     f:SetScript("OnShow", function()
         if dirty then Window.Refresh() end
     end)
+    f:SetScript("OnSizeChanged", function() Window.LayoutChips(f) end)
     restorePosition()
+    Window.LayoutChips(f)
 end
 
 function Window.Show()

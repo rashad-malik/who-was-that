@@ -65,6 +65,11 @@ function Methods.SetHeight(self, h) self.height = h end
 function Methods.SetSize(self, w, h) self.width, self.height = w, h end
 function Methods.GetParent(self) return self.parent end
 function Methods.GetPoint() return "CENTER", nil, "CENTER", 10, -20 end
+function Methods.SetPoint(self, ...)
+    self.points = self.points or {}
+    self.points[#self.points + 1] = { ... }
+end
+function Methods.ClearAllPoints(self) self.points = {} end
 function Methods.IsEnabled(self) return self.enabled end
 function Methods.Enable(self) self.enabled = true end
 function Methods.Disable(self) self.enabled = false end

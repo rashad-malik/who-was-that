@@ -73,6 +73,48 @@ describe("main window", function()
         assert.is_false(window().chips.all.active)
     end)
 
+    describe("filter chips", function()
+        -- Where a chip sits in its row: x and y offsets of its TOPLEFT point.
+        local function position(chip)
+            local p = chip.points[#chip.points]
+            return p[4], p[5]
+        end
+
+        local function resize(width)
+            window():SetWidth(width)
+            Fake.run(window(), "OnSizeChanged")
+        end
+
+        it("sit on one line when the window is wide enough", function()
+            w.slash("")
+            resize(600)
+            local _, y = position(window().chips.starred)
+            assert.equals(0, y)
+            assert.equals(24, window().chipRow:GetHeight())
+        end)
+
+        it("wrap onto a second line instead of running off a narrow window", function()
+            w.slash("")
+            resize(340)
+            local x, y = position(window().chips.starred)
+            assert.equals(-28, y)
+            assert.equals(12, x)
+            assert.equals(52, window().chipRow:GetHeight())
+            for _, chip in pairs(window().chips) do
+                local cx = position(chip)
+                assert.is_true(cx + chip:GetWidth() <= 340 - 12, "a chip runs past the edge")
+            end
+        end)
+
+        it("go back to one line when the window widens again", function()
+            w.slash("")
+            resize(340)
+            resize(600)
+            local _, y = position(window().chips.starred)
+            assert.equals(0, y)
+        end)
+    end)
+
     it("fills rows with name, details and the latest sighting", function()
         addPlayers(1)
         ns.db.players["Player-1-1"].g = "Red Tide"
