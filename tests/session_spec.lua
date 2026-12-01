@@ -171,6 +171,25 @@ describe("This session", function()
             assert.is_false(window().chips.all:IsShown())
         end)
 
+        it("keeps the intro text inside the window's padding, in line with the search box", function()
+            local function point(frame, name)
+                for _, p in ipairs(frame.points) do
+                    if p[1] == name then return p end
+                end
+            end
+            local row = window().chipRow
+            -- the row spans the whole window, so the 12 px padding isn't added twice
+            assert.equals(window(), point(row, "LEFT")[2])
+            assert.equals(window(), point(row, "RIGHT")[2])
+            local intro = window().sessionIntro
+            assert.equals(12, point(intro, "TOPLEFT")[2])
+            assert.equals(-12, point(intro, "RIGHT")[2])
+            -- and the search box uses the same 12 px
+            local search = window().searchBox:GetParent()
+            assert.equals(12, point(search, "TOPLEFT")[4])
+            assert.equals(-12, point(search, "TOPRIGHT")[4])
+        end)
+
         it("lists newest first, with how we met", function()
             local rows = playerRows()
             assert.equals("Mirabella Gildenblade", rows[1].name.text)

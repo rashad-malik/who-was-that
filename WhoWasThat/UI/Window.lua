@@ -446,9 +446,12 @@ function Window.LayoutChips(f)
 end
 
 local function buildChips(f, above)
+    -- Below the search box, but as wide as the window: chips and text place themselves
+    -- SIDE_PAD in from its edges, in line with the search box.
     local row = Compat.CreateFrame("Frame", nil, f)
-    row:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -6)
-    row:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -6)
+    row:SetPoint("TOP", above, "BOTTOM", 0, -6)
+    row:SetPoint("LEFT", f, "LEFT")
+    row:SetPoint("RIGHT", f, "RIGHT")
     f.chipRow = row
     f.chips = {}
     for _, key in ipairs(ListModel.FILTERS) do
@@ -456,6 +459,7 @@ local function buildChips(f, above)
     end
     f.sessionIntro = Theme.Text(row, "small", C.muted)
     f.sessionIntro:SetPoint("TOPLEFT", Window.SIDE_PAD, 0)
+    f.sessionIntro:SetPoint("RIGHT", -Window.SIDE_PAD, 0)
     f.sessionIntro:SetWordWrap(true)
     Window.LayoutChips(f)
     return row
