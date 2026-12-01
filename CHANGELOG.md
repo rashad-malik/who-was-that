@@ -1,14 +1,14 @@
 # Changelog
 
-## Unreleased
+## v0.2.0 (2026-12-01)
 
 - New setting, on by default: Skip short groups. Players are only kept once they've been
   in your group for 10 seconds, so layer-swap invites don't fill the log.
+- Long descriptions on the settings page now wrap instead of running off the edge.
 
 ## v0.1.0 (2026-12-01)
 
 First release.
-
 
 - Records the players you group with (party and raid): name, class, race, level and guild
   as seen at the time, and up to five recent sightings with place and time.
