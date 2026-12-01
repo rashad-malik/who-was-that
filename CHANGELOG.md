@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## v0.1.0 (2026-12-01)
+
+First release.
+
 
 - Records the players you group with (party and raid): name, class, race, level and guild
   as seen at the time, and up to five recent sightings with place and time.
