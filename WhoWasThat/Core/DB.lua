@@ -12,6 +12,7 @@
 --       a  = 1764000000,     -- when the details above were seen
 --       ls = 1764000000,     -- last seen
 --       st = true,           -- starred (absent when not)
+--       sa = 1764000000,     -- when they were starred (absent when not)
 --       nt = "text",         -- note (absent when none)
 --       o  = { "Old Name" }, -- up to 3 earlier names, newest first (absent when none)
 --       s  = {               -- up to 5 sightings, newest first

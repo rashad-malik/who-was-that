@@ -23,6 +23,29 @@ function ListModel.Matches(p, filter)
     return false
 end
 
+-- The Starred tab: starred players only, most recently starred first, no day headings.
+-- Items carry showNote so rows show the note as their second line.
+function ListModel.BuildStarred(players)
+    local items = {}
+    for guid, p in pairs(players) do
+        if p.st then items[#items + 1] = { guid = guid, p = p, showNote = true } end
+    end
+    table.sort(items, function(a, b)
+        local ta, tb = a.p.sa or 0, b.p.sa or 0
+        if ta ~= tb then return ta > tb end
+        return (a.p.n or "") < (b.p.n or "")
+    end)
+    return items, #items
+end
+
+function ListModel.CountStarred(players)
+    local n = 0
+    for _, p in pairs(players) do
+        if p.st then n = n + 1 end
+    end
+    return n
+end
+
 -- Returns the list items and how many players are in it. Items are
 -- { header = "Today" } or { guid = "...", p = record }.
 -- dayLabel(t) gives the heading for a time.

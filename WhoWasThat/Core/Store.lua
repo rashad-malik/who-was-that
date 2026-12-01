@@ -122,6 +122,63 @@ function Store.EndSession(db)
     db.session = nil
 end
 
+---------------------------------------------------------------- stars and notes
+
+Store.NOTE_MAX = 250   -- characters, not bytes
+
+-- Characters in a UTF-8 string (continuation bytes 128-191 don't start a character).
+function Store.Utf8Len(s)
+    local _, continuation = s:gsub("[\128-\191]", "")
+    return #s - continuation
+end
+
+-- The first n characters of a UTF-8 string.
+function Store.Utf8Truncate(s, n)
+    local count = 0
+    for i = 1, #s do
+        local byte = s:byte(i)
+        if byte < 128 or byte >= 192 then
+            count = count + 1
+            if count > n then return s:sub(1, i - 1) end
+        end
+    end
+    return s
+end
+
+-- Starred players are kept forever. Returns the record, or nil for an unknown GUID.
+function Store.Star(db, guid, now)
+    local p = db.players[guid]
+    if not p then return nil end
+    p.st = true
+    p.sa = p.sa or now
+    return p
+end
+
+-- Back on the normal retention clock. keepNote: whether their note stays.
+function Store.Unstar(db, guid, keepNote)
+    local p = db.players[guid]
+    if not p then return nil end
+    p.st, p.sa = nil, nil
+    if not keepNote then p.nt = nil end
+    return p
+end
+
+-- Only starred players get new notes; a note kept after unstarring can still be edited.
+function Store.CanEditNote(p)
+    return p ~= nil and (p.st == true or p.nt ~= nil)
+end
+
+-- Save a note: one line, trimmed, at most NOTE_MAX characters. Empty removes it.
+-- Returns true when saved.
+function Store.SetNote(db, guid, text)
+    local p = db.players[guid]
+    if not Store.CanEditNote(p) then return false end
+    text = tostring(text or ""):gsub("[\r\n\t]", " "):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+    text = Store.Utf8Truncate(text, Store.NOTE_MAX)
+    p.nt = text ~= "" and text or nil
+    return true
+end
+
 ---------------------------------------------------------------- retention
 
 -- Drop players not seen for keepDays (0 keeps everyone), then the oldest non-starred
