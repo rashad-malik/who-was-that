@@ -231,13 +231,17 @@ end
 
 -- The game's own tooltip, shown at once. Only for things that live in the game's UI
 -- rather than ours (the minimap button), where players expect the standard behaviour.
--- lines: { { text =, r =, g =, b = } }; the first line is the title.
+-- lines: { { text =, r =, g =, b = } }; the first line is the title, in the game's usual
+-- gold unless a colour is given.
+Compat.TOOLTIP_TITLE = { 1, 0.82, 0 }
+
 function Compat.ShowGameTooltip(owner, lines)
     if not (GameTooltip and GameTooltip.SetOwner) then return end
     GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
+    local gold = Compat.TOOLTIP_TITLE
     for i, l in ipairs(lines) do
         if i == 1 then
-            GameTooltip:SetText(l.text, l.r or 1, l.g or 1, l.b or 1)
+            GameTooltip:SetText(l.text, l.r or gold[1], l.g or gold[2], l.b or gold[3])
         else
             GameTooltip:AddLine(l.text, l.r or 1, l.g or 1, l.b or 1)
         end

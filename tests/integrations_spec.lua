@@ -57,6 +57,7 @@ describe("ways in", function()
             assert.is_true(_G.GameTooltip:IsShown())
             assert.equals(button(), _G.GameTooltip.owner)
             assert.equals("Who Was That", _G.GameTooltip.lines[1])
+            assert.same({ 1, 0.82, 0 }, _G.GameTooltip.titleColor)   -- the usual gold title
             assert.equals(4, #_G.GameTooltip.lines)
             assert.is_false(ns.Tips.IsShown())
             Fake.run(button(), "OnLeave")

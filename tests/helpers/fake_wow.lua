@@ -161,7 +161,9 @@ function Fake.install()
     G.GameTooltip = newObject("GameTooltip", "GameTooltip")
     G.GameTooltip.shown = false
     function G.GameTooltip.SetOwner(self, owner) self.owner, self.lines = owner, {} end
-    function G.GameTooltip.SetText(self, text) self.lines = { text } end
+    function G.GameTooltip.SetText(self, text, r, g, b)
+        self.lines, self.titleColor = { text }, { r, g, b }
+    end
     function G.GameTooltip.AddLine(self, text) self.lines[#self.lines + 1] = text end
     function G.GameTooltip.IsOwned(self, owner) return self.owner == owner end
     G.Minimap = newObject("Frame", "Minimap")
