@@ -57,6 +57,69 @@ To check the list against the Forever API reference locally, download its
 `tools/api_baseline.txt` holds the signatures we last checked against. After fixing a
 change, refresh it with `lua tools/check_api.lua path/to/api.json --write-baseline`.
 
+## Releasing
+
+Releases are built and uploaded by GitHub Actions (`.github/workflows/release.yml`) when a
+tag starting with `v` is pushed. It runs the same checks as CI first, then BigWigs packager
+builds the zip and uploads it to CurseForge and to a GitHub release.
+
+### One-time setup
+
+1. Create the project on CurseForge (game: World of Warcraft, flavour: WoW Forever).
+2. Put its project ID in the TOC: `## X-Curse-Project-ID: 123456`.
+3. Create a CurseForge API token (CurseForge → My Profile → API Tokens) and add it to the
+   repo: `gh secret set CF_API_KEY` (paste the token when asked).
+
+The release fails early, with a clear message, if either the ID or the secret is missing,
+instead of the packager quietly skipping the upload.
+
+### Cutting a release
+
+1. In `CHANGELOG.md`, rename `## Unreleased` to the new version, e.g. `## v0.2.0`, and
+   start a new empty `## Unreleased` above it. The whole file is used as the changelog.
+2. Commit, then tag and push:
+   ```powershell
+   git tag v0.2.0
+   git push origin main v0.2.0
+   ```
+3. Watch it: `gh run watch`, or the repo's **Actions** tab on GitHub.
+4. In the "Package and upload" log, check it says `Game version: 1.60.1` and that the zip
+   name ends in `-forever`. Then check the file on the CurseForge project's **Files** page.
+
+Use `-beta` or `-alpha` in the tag (`v0.2.0-beta1`) for test builds: CurseForge marks them
+as beta or alpha releases.
+
+To check what would be packaged without uploading anything, see the packager's `-d` option
+(skip upload) in its README; the zip should contain only the `WhoWasThat` folder.
+
+The packager is pinned to the v2.7.0 commit in `release.yml`. Older versions don't know WoW:
+Forever, and a moving tag like `@v2` has filed Forever uploads as retail before. To update
+it, pin the new release's commit and check the "Game version" line on the next release.
+
+## After a game patch
+
+1. Check the new interface number in game:
+   `/run print((select(4, GetBuildInfo())))`
+2. If it changed, update `## Interface:` in `WhoWasThat/WhoWasThat_Camelot.toc` (and the TOC
+   test in `tests/toc_spec.lua`).
+3. Run `/wwt check` in game. Anything missing shows in red; check the name test and the
+   GUID tests still look right.
+4. Read the weekly **API watch** issue on GitHub, if one was opened: it lists any API or
+   event we use that has gone or changed, compared with the Forever API reference.
+5. Fix things in `Compat.lua` (the only file that talks to the game), update
+   `tools/api_usage.txt` if needed, run the tests, and release.
+
+The API watch workflow (`.github/workflows/api-watch.yml`) runs every Monday and can be run
+by hand from the Actions tab. After dealing with a change, refresh the saved signatures with
+`lua tools/check_api.lua path/to/api.json --write-baseline` so the issue isn't raised again.
+
+## Saved data
+
+`WhoWasThatDB.version` is the saved data's version. To change its shape, add a new step to
+`MIGRATIONS` in `Core/DB.lua` (never edit one that has shipped), bump `DB.VERSION`, and add
+a test that loads data in the old shape. Data from a newer version than the addon knows is
+left untouched, and nothing is recorded or edited until the addon is updated.
+
 ## TOC file name
 
 The addon ships a single `WhoWasThat_Camelot.toc` ("Camelot" is Forever's game type):
@@ -93,11 +156,12 @@ The addon ships a single `WhoWasThat_Camelot.toc` ("Camelot" is Forever's game t
 | `UI/Card.lua` | The target card, including the paused notice. |
 | `UI/MinimapButton.lua` | The minimap button (snaps to the edge after a drag). |
 | `UI/Integrations.lua` | Addon compartment, right-click menus, key bindings. |
+| `UI/SettingsPanel.lua` | The settings page (in the game's Settings, or its own window). |
 | `Bindings.xml` | Key bindings; the game loads it by itself (not in the TOC). |
 | `Core/Commands.lua` | `/wwt`. |
 | `Core/Main.lua` | Start-up, recording state, pruning. Loaded last. |
 | `Core/ApiUsage.lua` | Generated from `tools/api_usage.txt`. Don't edit by hand. |
 
-Pure modules (`Names`, `DB`, `Store`, `Format`, `ListModel`, `Recording`) take everything
-as arguments and are tested directly. The rest are tested against the fake game in
+Pure modules (`Names`, `DB`, `Store`, `Format`, `ListModel`, `Search`, `Selection`,
+`CopyFormat`, `Recording`) take everything as arguments and are tested directly. The rest are tested against the fake game in
 `tests/helpers/fake_wow.lua`.

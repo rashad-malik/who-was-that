@@ -16,6 +16,8 @@
 - Key bindings: open the window, show the target card, star your target.
 - Recording pauses in battlegrounds, where the game hides who players are, and starts
   again when you leave. The target card says so.
+- Settings (gear in the window, or Options > AddOns): how long to keep players, keeping
+  targets and whispers in the log, the minimap button, and Delete all data.
 - Search: one box finds players by name (first or surname), earlier names, guild, place,
   class or note. Forgives typos and missing letters, ranks the best matches first,
   highlights what matched, and suggests close names when nothing matches.
