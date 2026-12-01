@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: leafo/gh-actions-lua@v13
+        with:
+          luaVersion: "5.1.5"
+
+      - uses: leafo/gh-actions-luarocks@v6
+
+      - name: Install busted and luacheck
+        run: |
+          luarocks install busted
+          luarocks install luacheck
+
+      - name: Check the API usage list
+        run: lua tools/check_usage.lua
+
+      # .luacheckrc only lets Compat.lua use the globals in tools/api_usage.txt, and no
+      # other addon file use any game global, so this step also enforces that boundary.
+      - name: Lint
+        run: luacheck .
+
+      - name: Test
+        run: busted
