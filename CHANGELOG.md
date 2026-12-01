@@ -16,6 +16,9 @@
 - Key bindings: open the window, show the target card, star your target.
 - Recording pauses in battlegrounds, where the game hides who players are, and starts
   again when you leave. The target card says so.
+- Search: one box finds players by name (first or surname), earlier names, guild, place,
+  class or note. Forgives typos and missing letters, ranks the best matches first,
+  highlights what matched, and suggests close names when nothing matches.
 - Tick players to select them: click a row, Shift+click for a range, "Select all" for
   everyone in view, or "Select their group" on a grouped player.
 - Copy players for a report, one per line as `Full Name Player-xxxx-xxxxxxxx`: the

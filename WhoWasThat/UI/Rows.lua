@@ -249,18 +249,20 @@ function Rows.Init(row, item)
     row.check:SetChecked(selected)
     row.selectedBg:SetShown(selected)
     row.dot:SetVertexColor(Compat.ClassColor(p.c))
-    row.name:SetText(p.n or L.UNKNOWN)
-    row.details:SetText(Format.Details(L, Compat.ClassName(p.c), p))
+    -- While searching, the window sets context.highlight to mark the matching letters.
+    local mark = Rows.context.highlight or function(text) return text end
+    row.name:SetText(mark(p.n or L.UNKNOWN))
+    row.details:SetText(mark(Format.Details(L, Compat.ClassName(p.c), p), true))
     row.star:SetStarred(p.st)
     row.noteIcon:SetShown(p.nt ~= nil)
     row.rightEdge = p.nt and row.noteIcon or row.star
     row.actions:ClearAllPoints()
     row.actions:SetPoint("RIGHT", row.rightEdge, "LEFT", -10, 0)
     if item.showNote and p.nt then
-        row.line2:SetText(p.nt)
+        row.line2:SetText(mark(p.nt, true))
     else
         local s = p.s and p.s[1]
-        row.line2:SetText(s and Format.Sighting(L, Compat.FormatTime, s) or "")
+        row.line2:SetText(s and mark(Format.Sighting(L, Compat.FormatTime, s), true) or "")
     end
     setHover(row, false)
     -- Redrawn under the mouse (after a click): keep the hover actions up.

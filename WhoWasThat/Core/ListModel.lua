@@ -65,6 +65,15 @@ function ListModel.CountStarred(players)
     return n
 end
 
+-- The players matching a filter, in no order (search ranks them). Returns items, count.
+function ListModel.Collect(players, filter)
+    local items = {}
+    for guid, p in pairs(players) do
+        if ListModel.Matches(p, filter) then items[#items + 1] = { guid = guid, p = p } end
+    end
+    return items, #items
+end
+
 -- Returns the list items and how many players are in it. Items are
 -- { header = "Today" } or { guid = "...", p = record }.
 -- dayLabel(t) gives the heading for a time.

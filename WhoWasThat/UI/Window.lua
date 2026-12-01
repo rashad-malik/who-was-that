@@ -63,6 +63,9 @@ local function dayLabeller()
     end
 end
 
+local searchText, searchWords = "", {}
+local highlight   -- defined with the search code below
+
 local selection = ns.Selection.New()
 Window.selection = selection
 local view = {}        -- GUIDs in the order the list shows them
@@ -138,14 +141,23 @@ function Window.Refresh()
     local all = players()
     local tab = Window.CurrentTab()
     local filter = ui().filter or "all"
-    local items, count
+    local items
     if tab == "starred" then
-        items, count = ListModel.BuildStarred(all)
+        items = ListModel.BuildStarred(all)
     elseif tab == "session" then
-        items, count = ListModel.BuildSession(ns.Session.Players(), all)
+        items = ListModel.BuildSession(ns.Session.Players(), all)
+    elseif #searchWords > 0 then
+        items = ListModel.Collect(all, filter)
     else
-        items, count = ListModel.Build(all, filter, dayLabeller())
+        items = ListModel.Build(all, filter, dayLabeller())
     end
+    if #searchWords > 0 then
+        -- Best match first; no day headings. Nothing found: the closest, as suggestions.
+        local suggested
+        items, suggested = ns.Search.Run(items, searchWords, { className = Compat.ClassName })
+        if suggested and #items > 0 then table.insert(items, 1, { header = L.DID_YOU_MEAN }) end
+    end
+    Rows.context.highlight = (#searchWords > 0) and highlight or nil
     view = {}
     for _, item in ipairs(items) do
         if item.guid then view[#view + 1] = item.guid end
@@ -164,9 +176,11 @@ function Window.Refresh()
     for key, button in pairs(frame.tabs) do button:SetActive(key == tab) end
     for key, chip in pairs(frame.chips) do chip:SetActive(key == filter) end
     Window.LayoutChips(frame)
-    if count == 0 then
+    if #items == 0 then
         local empty = L.EMPTY_FILTER
-        if tab == "starred" then
+        if #searchWords > 0 then
+            empty = L.SEARCH_NONE:format(searchText)
+        elseif tab == "starred" then
             empty = L.EMPTY_STARRED
         elseif tab == "session" then
             empty = L.EMPTY_SESSION
@@ -179,6 +193,33 @@ function Window.Refresh()
         frame.empty:Hide()
     end
     Window.UpdateFooter()
+end
+
+---------------------------------------------------------------- search
+
+Window.SEARCH_DELAY = 0.15
+Window.HIGHLIGHT = "|cff5c9eff"   -- the accent colour
+
+local searchGeneration = 0
+
+function highlight(text, exactOnly)
+    return ns.Search.Highlight(text, searchWords, Window.HIGHLIGHT, exactOnly)
+end
+
+-- Search now (tests, and the debounce below).
+function Window.SetSearch(text)
+    searchText = text or ""
+    searchWords = ns.Search.Words(searchText)
+    Window.Refresh()
+end
+
+-- Typing: search once the player pauses for SEARCH_DELAY.
+function Window.QueueSearch(text)
+    searchGeneration = searchGeneration + 1
+    local mine = searchGeneration
+    Compat.After(Window.SEARCH_DELAY, function()
+        if mine == searchGeneration then Window.SetSearch(text) end
+    end)
 end
 
 function Window.CopyPlayers(guids)
@@ -264,6 +305,59 @@ local function buildHeader(f)
     rule:SetPoint("BOTTOMLEFT")
     rule:SetPoint("BOTTOMRIGHT")
     return header
+end
+
+local function buildSearch(f, above)
+    local box = Compat.CreateFrame("Frame", nil, f, "BackdropTemplate")
+    box:SetPoint("TOPLEFT", above, "BOTTOMLEFT", Window.SIDE_PAD, -6)
+    box:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", -Window.SIDE_PAD, -6)
+    box:SetHeight(28)
+    Theme.Backdrop(box, { 0, 0, 0, 0.3 })
+    box:EnableMouse(true)
+
+    local icon = box:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(14, 14)
+    icon:SetPoint("LEFT", 9, 0)
+    Compat.SetIcon(icon, "common-search-magnifyingglass", "Interface\\Common\\UI-Searchbox-Icon")
+    icon:SetVertexColor(unpack(C.muted))
+
+    local edit = Compat.CreateFrame("EditBox", nil, box)
+    edit:SetPoint("LEFT", icon, "RIGHT", 7, 0)
+    edit:SetPoint("RIGHT", -28, 0)
+    edit:SetHeight(20)
+    edit:SetAutoFocus(false)
+    edit:SetFontObject(Theme.Fonts().body)
+    edit:SetTextColor(unpack(C.text))
+    f.searchBox = edit
+
+    local placeholder = Theme.Text(box, "body", C.faint)
+    placeholder:SetPoint("LEFT", edit, "LEFT")
+    placeholder:SetText(L.SEARCH_PLACEHOLDER)
+    f.searchPlaceholder = placeholder
+
+    local clear = Theme.IconButton(box, 12, "uitools-icon-close", "Interface\\Buttons\\UI-StopButton", function()
+        edit:SetText("")
+        edit:ClearFocus()
+    end)
+    clear:SetPoint("RIGHT", -9, 0)
+    clear:Hide()
+    f.searchClear = clear
+
+    edit:SetScript("OnTextChanged", function(self)
+        local text = self:GetText() or ""
+        placeholder:SetShown(text == "")
+        clear:SetShown(text ~= "")
+        Window.QueueSearch(text)
+    end)
+    -- Esc clears the search first; a second Esc leaves the box.
+    edit:SetScript("OnEscapePressed", function(self)
+        if (self:GetText() or "") ~= "" then self:SetText("") else self:ClearFocus() end
+    end)
+    edit:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    edit:SetScript("OnEditFocusGained", function() box:SetBackdropBorderColor(unpack(C.accent)) end)
+    edit:SetScript("OnEditFocusLost", function() box:SetBackdropBorderColor(unpack(C.border)) end)
+    box:SetScript("OnMouseDown", function() edit:SetFocus() end)
+    return box
 end
 
 local function buildTabs(f, header)
@@ -438,7 +532,8 @@ local function build()
 
     local header = buildHeader(f)
     local tabs = buildTabs(f, header)
-    local chips = buildChips(f, tabs)
+    local search = buildSearch(f, tabs)
+    local chips = buildChips(f, search)
     local footer = buildFooter(f)
 
     local area = Compat.CreateFrame("Frame", nil, f)

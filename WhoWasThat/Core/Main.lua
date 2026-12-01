@@ -22,6 +22,25 @@ function Main.RefreshRecordingState()
     end
 end
 
+-- Build every player's search text in small batches a little after login, so the first
+-- search is instant and no single frame does all the work.
+Main.SEARCH_BATCH = 200
+
+function Main.PrepareSearch()
+    local db = ns.db
+    if not db or state.newerData then return end
+    local list = {}
+    for guid, p in pairs(db.players) do list[#list + 1] = { guid, p } end
+    local i = 1
+    local function step()
+        local stop = math.min(i + Main.SEARCH_BATCH - 1, #list)
+        for k = i, stop do ns.Search.Entry(list[k][1], list[k][2], Compat.ClassName) end
+        i = stop + 1
+        if i <= #list then Compat.After(0, step) end
+    end
+    step()
+end
+
 function Main.Prune()
     local db = ns.db
     if not db or state.newerData then return 0 end
@@ -65,6 +84,7 @@ Compat.OnSavedDataReady(function(saved)
     end
     Main.RefreshRecordingState()
     Compat.After(Main.PRUNE_DELAY, Main.Prune)
+    Compat.After(Main.PRUNE_DELAY + 1, Main.PrepareSearch)
     Signals.Fire("Loaded")
     return db
 end)

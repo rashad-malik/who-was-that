@@ -82,6 +82,11 @@ L.KEEP_NOTE = "Keep note"
 L.DELETE_NOTE = "Delete note"
 L.EMPTY_STARRED = "No starred players yet. Click the star on anyone you want to keep for good."
 
+-- Search
+L.SEARCH_PLACEHOLDER = "Search names, guilds, places, notes"
+L.SEARCH_NONE = "Nobody matches \"%s\"."
+L.DID_YOU_MEAN = "Did you mean..."
+
 -- Players
 L.TODAY = "Today"
 L.YESTERDAY = "Yesterday"

@@ -81,6 +81,7 @@ The addon ships a single `WhoWasThat_Camelot.toc` ("Camelot" is Forever's game t
 | `Core/Session.lua` | The This session list (targets and whispers), memory only. |
 | `Core/Format.lua` | Text for the UI: days, times, "Rogue 26 · <Guild>". |
 | `Core/ListModel.lua` | What the Log shows: filter, order, day headings. |
+| `Core/Search.lua` | Fuzzy search: cached search text, ranking, typos, highlighting. |
 | `Core/Recording.lua` | Whether we're recording or paused, and why. |
 | `Core/Capture.lua` | Scans the group; records targets and whisperers. |
 | `Core/Diagnostics.lua` | `/wwt check`. |
