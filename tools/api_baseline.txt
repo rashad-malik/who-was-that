@@ -1,0 +1,13 @@
+ADDON_LOADED	(addOnName: cstring, containsBindings: bool)
+ADDON_RESTRICTION_STATE_CHANGED	(type: AddOnRestrictionType, state: AddOnRestrictionState)
+CreateFrame	() -> 
+GetBuildInfo	() -> buildVersion: cstring, buildNumber: cstring, buildDate: cstring, interfaceVersion: number, localizedVersion: cstring, buildInfo: string
+GetServerTime	() -> time: number
+PLAYER_ENTERING_WORLD	(isInitialLogin: bool, isReloadingUi: bool)
+UnitExists	(unit: UnitToken?) -> result: bool
+UnitFullName	(unit: UnitToken) -> unitName: cstring, unitServer: cstring
+UnitGUID	(unit: UnitTokenPvPRestrictedForAddOns) -> result: WOWGUID?
+UnitName	(unit: UnitToken) -> unitName: cstring, unitServer: cstring
+UnitNameUnmodified	(unit: UnitToken) -> unitName: cstring, unitServer: cstring
+ZONE_CHANGED_NEW_AREA	()
+issecretvalue	(value: LuaValueReference) -> isSecret: bool

@@ -1,0 +1,58 @@
+# Every Blizzard API, event and UI global Who Was That uses. One per line: <kind> <name>
+#
+#   api    a function in the game's API documentation; tools/check_api.lua checks these
+#          against the Forever API reference every week
+#   event  an event; checked the same way
+#   ui     a Lua-side UI global (frames, mixins, Settings, Menu...) that the API reference
+#          doesn't cover; only /wwt check can test these, in the game
+#
+# .luacheckrc builds Compat.lua's allowed globals from this list, so Compat can't use
+# anything that isn't here. After editing, run: lua tools/check_usage.lua --write
+
+# Secret values, frames, timers
+api issecretvalue
+api CreateFrame
+api C_Timer.After
+api C_EventUtils.IsEventValid
+
+# Addon and client info
+api C_AddOns.GetAddOnMetadata
+api GetBuildInfo
+api GetServerTime
+api date
+
+# Names
+api UnitName
+api UnitFullName
+api UnitNameUnmodified
+api GetUnitName
+api C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator
+api C_PlayerInfo.ShouldDisplaySurname
+
+# Units
+api UnitExists
+api UnitGUID
+
+# Restrictions and battlegrounds
+api C_PvP.IsBattleground
+api C_RestrictedActions.IsAddOnRestrictionActive
+
+# Events
+event ADDON_LOADED
+event PLAYER_ENTERING_WORLD
+event ZONE_CHANGED_NEW_AREA
+event ADDON_RESTRICTION_STATE_CHANGED
+
+# UI globals
+ui DEFAULT_CHAT_FRAME.AddMessage
+ui SlashCmdList
+ui Enum.AddOnRestrictionType
+
+# Optional UI parts used in later stages; listed now so /wwt check reports them
+ui Menu.ModifyMenu
+ui Settings.RegisterCanvasLayoutCategory
+ui Settings.RegisterAddOnCategory
+ui AddonCompartmentFrame.RegisterAddon
+ui ScrollUtil.InitScrollBoxListWithScrollBar
+ui Minimap
+api CreateScrollBoxListLinearView
