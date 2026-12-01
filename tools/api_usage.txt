@@ -85,7 +85,7 @@ ui GameFontHighlight
 ui LOCALIZED_CLASS_NAMES_MALE
 ui ScrollBoxConstants.RetainScrollPosition
 
-# Optional UI parts used in later stages; listed now so /wwt check reports them
+# Optional UI parts; /wwt check reports whether each exists
 ui Menu.ModifyMenu
 ui Settings.RegisterCanvasLayoutCategory
 ui Settings.RegisterAddOnCategory

@@ -92,7 +92,7 @@ end
 function Capture.Whisper(chatName, guid)
     local db = ns.db
     if not db or not ns.Main.IsRecording() then return end
-    local info = Compat.GetWhisperSender(chatName, guid)
+    local info = Compat.GetPlayerByGUID(chatName, guid)
     if not info or info.guid == Compat.GetUnitGUID("player") then return end
     recordMet(info, Store.WHISPER, db.settings.logWhispers)
 end

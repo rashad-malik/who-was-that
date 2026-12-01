@@ -229,6 +229,97 @@ function Compat.SetIcon(texture, atlas, file)
     return false
 end
 
+-- A font object from a font file. (WoW has no monospace font; Arial Narrow keeps GUIDs
+-- compact and clear.)
+function Compat.MakeFontFromFile(name, path, size)
+    local font = CreateFont(name)
+    font:SetFont(path, size, "")
+    return font
+end
+
+---------------------------------------------------------------- minimap, compartment, menus, keys
+
+function Compat.GetMinimap()
+    if type(Minimap) == "table" and Minimap.GetCenter then return Minimap end
+    return nil
+end
+
+-- Which mouse button opened a compartment entry. Clients have passed it as a string
+-- argument or inside a table, so look for either.
+local function compartmentButton(...)
+    for i = 1, select("#", ...) do
+        local v = select(i, ...)
+        if type(v) == "string" and v:find("Button$") then return v end
+        if type(v) == "table" and type(v.buttonName) == "string" then return v.buttonName end
+    end
+    return "LeftButton"
+end
+
+-- An entry in the addon compartment (the addons button by the minimap), if this client
+-- has one. onClick(mouseButton). Returns true when added.
+function Compat.AddToCompartment(text, icon, onClick)
+    if not (AddonCompartmentFrame and AddonCompartmentFrame.RegisterAddon) then return false end
+    return (pcall(AddonCompartmentFrame.RegisterAddon, AddonCompartmentFrame, {
+        text = text,
+        icon = icon,
+        notCheckable = true,
+        func = function(...) onClick(compartmentButton(...)) end,
+    }))
+end
+
+-- Right-click menus on players: unit frames, chat names, the friends and raid lists.
+Compat.UNIT_MENU_TAGS = {
+    "MENU_UNIT_PLAYER", "MENU_UNIT_ENEMY_PLAYER", "MENU_UNIT_PARTY", "MENU_UNIT_RAID_PLAYER",
+    "MENU_UNIT_RAID", "MENU_UNIT_FRIEND", "MENU_UNIT_TARGET", "MENU_UNIT_FOCUS",
+}
+
+-- The player a menu is about: GUID and the name it shows, or nil. Every value is checked
+-- for secrets; in a battleground the unit's GUID may be hidden, and then we add nothing.
+local function menuPlayer(context)
+    if type(context) ~= "table" then return nil end
+    local guid
+    local unit = safeString(context.unit)
+    if unit then guid = Compat.GetUnitGUID(unit) end
+    local location = context.playerLocation
+    if not guid and type(location) == "table" and location.GetGUID then
+        local ok, value = pcall(location.GetGUID, location)
+        guid = ok and (safeString(value)) or nil
+    end
+    guid = guid or (safeString(context.guid))
+    if not guid or not guid:find("^Player%-") then return nil end
+    if guid == Compat.GetUnitGUID("player") then return nil end
+    local name, server = safeString(context.name), safeString(context.server)
+    return guid, name and (server and (name .. "-" .. server) or name) or nil, unit
+end
+
+-- Add our entry to every player right-click menu, if this client has Menu.ModifyMenu.
+-- describe(guid, name, unit) returns label, onClick (or nil to add nothing).
+function Compat.AddToUnitMenus(title, describe)
+    if not (Menu and Menu.ModifyMenu) then return false end
+    for _, tag in ipairs(Compat.UNIT_MENU_TAGS) do
+        pcall(Menu.ModifyMenu, tag, function(_, root, context)
+            local guid, name, unit = menuPlayer(context)
+            if not guid then return end
+            local label, onClick = describe(guid, name, unit)
+            if not label then return end
+            root:CreateDivider()
+            root:CreateTitle(title)
+            root:CreateButton(label, onClick)
+        end)
+    end
+    return true
+end
+
+-- Key bindings (Bindings.xml) call WhoWasThatBindings.<name>(); the labels show in the
+-- game's Key Bindings screen.
+function Compat.SetBindings(actions, header, labels)
+    WhoWasThatBindings = actions
+    BINDING_HEADER_WHOWASTHAT = header
+    BINDING_NAME_WHOWASTHAT_WINDOW = labels.window
+    BINDING_NAME_WHOWASTHAT_CARD = labels.card
+    BINDING_NAME_WHOWASTHAT_STAR = labels.star
+end
+
 -- Width of the screen in UI units, for placing tips on the side with room.
 function Compat.ScreenWidth()
     return UIParent:GetWidth()
@@ -342,6 +433,12 @@ local function safeNumber(v)
     return nil
 end
 
+-- Whether an event's unit argument is the given token, without touching a secret one.
+function Compat.IsUnitToken(unit, token)
+    if Compat.IsSecret(unit) then return false end
+    return unit == token
+end
+
 function Compat.IsGroupUnit(unit)
     if Compat.IsSecret(unit) or type(unit) ~= "string" then return false end
     return unit:find("^party%d") ~= nil or unit:find("^raid%d") ~= nil
@@ -399,10 +496,10 @@ function Compat.GetUnitInfo(unit)
     }
 end
 
--- Who sent a whisper, from the CHAT_MSG_WHISPER sender name and GUID (its 12th value).
+-- A player known by GUID and a chat-style name (a whisper sender, a name in a menu).
 -- Same shape as GetUnitInfo, without guild (the game doesn't say). Returns nil for
 -- anything that isn't a player; nil, true when the game hid who it was.
-function Compat.GetWhisperSender(chatName, guid)
+function Compat.GetPlayerByGUID(chatName, guid)
     local id, guidSecret = safeString(guid)
     if guidSecret then return nil, true end
     if not id or not id:find("^Player%-") then return nil end

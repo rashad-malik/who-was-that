@@ -48,6 +48,11 @@ files["WhoWasThat/Compat.lua"] = {
     globals = {
         "WhoWasThatDB",
         "SLASH_WHOWASTHAT1",
+        "WhoWasThatBindings",
+        "BINDING_HEADER_WHOWASTHAT",
+        "BINDING_NAME_WHOWASTHAT_WINDOW",
+        "BINDING_NAME_WHOWASTHAT_CARD",
+        "BINDING_NAME_WHOWASTHAT_STAR",
         SlashCmdList = { other_fields = true, read_only = false },
     },
 }

@@ -38,6 +38,11 @@ function Main.IsRecording()
     return not paused
 end
 
+-- Saved data from a newer version of the addon must stay exactly as it is.
+function Main.CanEdit()
+    return ns.db ~= nil and not state.newerData
+end
+
 -- Called when the game hid a name or GUID: pause until the next zone change.
 function Main.NoteSecret()
     if state.secretSeen then return end
@@ -60,6 +65,7 @@ Compat.OnSavedDataReady(function(saved)
     end
     Main.RefreshRecordingState()
     Compat.After(Main.PRUNE_DELAY, Main.Prune)
+    Signals.Fire("Loaded")
     return db
 end)
 

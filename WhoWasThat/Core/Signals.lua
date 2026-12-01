@@ -2,6 +2,7 @@
 -- about the other. Signals in use:
 --   "DataChanged"       saved players changed
 --   "RecordingChanged"  recording paused or resumed
+--   "Loaded"            saved data is ready (once, at login or /reload)
 local _, ns = ...
 
 local Signals = {}

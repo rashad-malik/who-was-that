@@ -13,13 +13,9 @@ local function printHelp()
     Compat.Print("  " .. L.HELP_HELP)
 end
 
-local function notYet()
-    ns.Compat.Print("|cff7cc4ff" .. ns.L.CHAT_PREFIX .. "|r " .. ns.L.NOT_YET)
-end
-
 Commands.HANDLERS = {
     [""] = function() ns.Window.Toggle() end,
-    card = notYet,       -- the target card arrives in stage 6
+    card = function() ns.Card.Toggle() end,
     check = function() ns.Diagnostics.Run() end,
     help = printHelp,
 }

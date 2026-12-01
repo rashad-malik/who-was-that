@@ -12,7 +12,12 @@ local function changed()
     Signals.Fire("DataChanged", true)
 end
 
-local function db() return ns.db end
+-- nil when the saved data mustn't be changed (it's from a newer version), which turns
+-- every star and note action here into a no-op.
+local function db()
+    if ns.Main.CanEdit() then return ns.db end
+    return nil
+end
 
 function Stars.EditNote(guid)
     local p = db() and db().players[guid]
@@ -57,6 +62,36 @@ function Stars.Unstar(guid)
         end },
         { label = L.CANCEL },
     })
+end
+
+function Stars.IsStarred(guid)
+    local p = db() and db().players[guid]
+    return p ~= nil and p.st == true
+end
+
+-- Star or unstar a player we may not have recorded yet (the target card, a right-click
+-- menu, the key binding): put them on the This session list first so there's a record.
+-- Does nothing while recording is paused.
+local function ensureRecorded(info)
+    if not info or not ns.Main.IsRecording() then return false end
+    if not (db() and db().players[info.guid]) and not ns.Session.Get(info.guid) then
+        ns.Session.Record(info.guid, info, nil, Compat.Now())
+    end
+    return true
+end
+
+function Stars.ToggleUnit(unit)
+    local info = Compat.GetUnitInfo(unit)
+    if ensureRecorded(info) then Stars.Toggle(info.guid) end
+end
+
+function Stars.ToggleGUID(guid, name, unit)
+    local info = unit and Compat.GetUnitInfo(unit)
+    if not info or info.guid ~= guid then info = Compat.GetPlayerByGUID(name, guid) end
+    if not info and (db() and db().players[guid] or ns.Session.Get(guid)) then
+        info = { guid = guid }
+    end
+    if ensureRecorded(info) then Stars.Toggle(guid) end
 end
 
 function Stars.Toggle(guid)

@@ -28,7 +28,7 @@ describe("/wwt check", function()
     it("names missing UI parts in red", function()
         ns.Diagnostics.Run()
         local text = joined(w.chat)
-        assert.matches("|cffff6b6bMenu.ModifyMenu", text, 1, true)
+        assert.matches("|cffff6b6bSettings.RegisterCanvasLayoutCategory", text, 1, true)
     end)
 
     it("shows each name function's values with their bytes", function()

@@ -37,6 +37,14 @@ describe("start-up", function()
         assert.equals(999, _G.WhoWasThatDB.version)
     end)
 
+    it("won't star or note anyone in data from a newer version", function()
+        _G.WhoWasThatDB = { version = 999, players = { a = { n = "A", ls = 1 } } }
+        w.fire("ADDON_LOADED", "WhoWasThat")
+        ns.Stars.Toggle("a")
+        assert.is_nil(_G.WhoWasThatDB.players.a.st)
+        assert.is_false(ns.Main.CanEdit())
+    end)
+
     it("pauses in a battleground and resumes after leaving", function()
         w.fire("ADDON_LOADED", "WhoWasThat")
         w.inBattleground = true

@@ -79,6 +79,7 @@ function Methods.CreateMaskTexture(self) return newObject("MaskTexture", nil, se
 function Methods.GetFont() return "Fonts\\FRIZQT__.TTF", 12, "" end
 function Methods.HighlightText(self) self.highlighted = true end
 function Methods.GetTop() return 500 end
+function Methods.GetCenter(self) return self.cx or 0, self.cy or 0 end
 function Methods.GetRight() return 900 end
 function Methods.GetStringHeight() return 14 end
 function Methods.SetAlpha(self, alpha) self.alpha = alpha end
@@ -156,6 +157,19 @@ function Fake.install()
     G.CreateFont = function(name) return newObject("Font", name) end
     G.GameFontHighlight = newObject("Font", "GameFontHighlight")
     G.UISpecialFrames = {}
+    G.Minimap = newObject("Frame", "Minimap")
+    G.Minimap.width, G.Minimap.cx, G.Minimap.cy = 140, 1000, 700
+    w.compartment = {}
+    G.AddonCompartmentFrame = {
+        RegisterAddon = function(_, spec) w.compartment[#w.compartment + 1] = spec end,
+    }
+    w.menus = {}
+    G.Menu = {
+        ModifyMenu = function(tag, fn)
+            w.menus[tag] = w.menus[tag] or {}
+            table.insert(w.menus[tag], fn)
+        end,
+    }
     G.C_Timer = { After = function(_, fn) w.timers[#w.timers + 1] = fn end }
     G.C_EventUtils = { IsEventValid = function(event) return not w.invalidEvents[event] end }
     G.C_AddOns = {
@@ -278,6 +292,20 @@ function Fake.install()
     -- A whisper from a player, as the game sends it (sender "First-Last", GUID 12th).
     function w.whisper(sender, guid, text)
         w.fire("CHAT_MSG_WHISPER", text or "hi", sender, "Common", "", sender, "", 0, 0, "", 7, 123, guid, 0)
+    end
+
+    -- Open a right-click menu: runs every ModifyMenu callback for the tag and returns
+    -- what they added, as { kind =, label =, onClick = } entries.
+    function w.openMenu(tag, context)
+        local entries = {}
+        local root = {}
+        function root.CreateDivider() entries[#entries + 1] = { kind = "divider" } end
+        function root.CreateTitle(_, text) entries[#entries + 1] = { kind = "title", label = text } end
+        function root.CreateButton(_, label, onClick)
+            entries[#entries + 1] = { kind = "button", label = label, onClick = onClick }
+        end
+        for _, fn in ipairs(w.menus[tag] or {}) do fn(nil, root, context) end
+        return entries
     end
 
     function w.slash(msg)

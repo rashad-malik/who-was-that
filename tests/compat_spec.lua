@@ -114,7 +114,7 @@ describe("Compat", function()
 
     it("finds nested globals and misses absent ones", function()
         assert.is_true(Compat.ApiExists("api", "C_PvP.IsBattleground"))
-        assert.is_false(Compat.ApiExists("ui", "Menu.ModifyMenu"))
+        assert.is_false(Compat.ApiExists("ui", "Settings.RegisterCanvasLayoutCategory"))
         assert.is_false(Compat.ApiExists("api", "UnitGUID.Nope"))
     end)
 
