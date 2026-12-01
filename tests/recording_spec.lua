@@ -18,14 +18,21 @@ describe("Recording", function()
         assert.equals("battleground", reason)
     end)
 
-    it("ignores combat and encounter restrictions", function()
-        local paused = Recording.Evaluate({
-            restrictions = { { name = "Combat", active = true }, { name = "Encounter", active = true } },
-        })
-        assert.is_false(paused)
+    it("ignores restrictions that don't hide who players are", function()
+        local restrictions = {}
+        for _, name in ipairs({ "ChallengeMode", "Chat", "Combat", "Encounter", "SomethingNew" }) do
+            restrictions[#restrictions + 1] = { name = name, active = true }
+        end
+        assert.is_false(Recording.Evaluate({ restrictions = restrictions }))
     end)
 
-    it("pauses for any other active restriction", function()
+    it("pauses for the map restriction", function()
+        local _, reason, detail = Recording.Evaluate({ restrictions = { { name = "Map", active = true } } })
+        assert.equals("restricted", reason)
+        assert.equals("Map", detail)
+    end)
+
+    it("pauses for the PvP match restriction", function()
         local paused, reason, detail = Recording.Evaluate({
             restrictions = { { name = "Combat", active = false }, { name = "PvPMatch", active = true } },
         })

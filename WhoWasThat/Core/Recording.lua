@@ -4,9 +4,11 @@ local _, ns = ...
 local Recording = {}
 ns.Recording = Recording
 
--- Restrictions that don't hide who players are (they cover combat data), so they don't
--- pause recording. Secret names or GUIDs still pause it if they turn up.
-Recording.HARMLESS_RESTRICTIONS = { Combat = true, Encounter = true }
+-- The game's restriction types on Forever 1.60.1 (seen with /wwt check, 2026-12-01) are
+-- ChallengeMode, Chat, Combat, Encounter, Map and PvPMatch. Only these two are about who
+-- players are, so only they pause recording. The others cover combat data or chat; if one
+-- ever hides a name or GUID, the secret-value check still catches it.
+Recording.PAUSING_RESTRICTIONS = { PvPMatch = true, Map = true }
 
 -- state = {
 --   newerData = bool,        -- saved data from a newer addon version
@@ -19,7 +21,7 @@ function Recording.Evaluate(state)
     if state.newerData then return true, "newer" end
     if state.inBattleground then return true, "battleground" end
     for _, r in ipairs(state.restrictions or {}) do
-        if r.active and not Recording.HARMLESS_RESTRICTIONS[r.name] then
+        if r.active and Recording.PAUSING_RESTRICTIONS[r.name] then
             return true, "restricted", r.name
         end
     end

@@ -109,7 +109,9 @@ end
 function Compat.GetAddonVersion()
     if C_AddOns and C_AddOns.GetAddOnMetadata then
         local ok, version = call(C_AddOns.GetAddOnMetadata, ADDON_NAME, "Version")
-        if ok and type(version) == "string" then return version end
+        -- The packager replaces @project-version@; a working copy still has the token.
+        if ok and type(version) == "string" and not version:find("^@") then return version end
+        if ok and type(version) == "string" then return ns.L.DEV_VERSION end
     end
     return "?"
 end

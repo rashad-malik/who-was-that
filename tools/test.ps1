@@ -19,8 +19,9 @@ $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
 $image = "whowasthat-lua"
 
-docker image inspect $image *> $null
-if ($Rebuild -or $LASTEXITCODE -ne 0) {
+# "docker images -q" prints nothing (and no error) when the image is missing.
+$existing = docker images -q $image
+if ($Rebuild -or -not $existing) {
     docker build -t $image -f "$repo\tools\Dockerfile" "$repo\tools"
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }

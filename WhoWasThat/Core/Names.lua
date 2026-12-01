@@ -2,9 +2,11 @@
 -- Pure Lua: Compat feeds it the raw values, so the rules can be tested outside the game.
 --
 -- Forever characters have a first name and a surname, and only the pair is unique.
--- The unit name functions return the first name, then the surname in the second value
--- (where a realm used to go). Chat gives "First-Last", or the pair joined by a separator
--- the game may change; we learn that separator from C_NameUtil rather than guess it.
+-- Confirmed with /wwt check on Forever 1.60.1 (2026-12-01), even with surnames hidden in
+-- the world: UnitName, UnitFullName and UnitNameUnmodified return the first name, then the
+-- surname as the second value (where a realm used to go). GetUnitName(unit, true) joins
+-- them with a plain space, and the link form (and chat) uses "First-Last". Any other
+-- separator a future patch brings is learned from C_NameUtil rather than guessed.
 local _, ns = ...
 
 local Names = {}

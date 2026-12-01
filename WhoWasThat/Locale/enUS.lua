@@ -27,6 +27,7 @@ L.PAUSED_NEWER_DATA = "Paused, because your saved data comes from a newer versio
 
 -- /wwt check
 L.CHECK_TITLE = "Check (version %s)"
+L.DEV_VERSION = "development copy"
 L.CHECK_GAME = "Game: interface %s, build %s (%s)"
 L.CHECK_FEATURES = "Game features: %d of %d found"
 L.CHECK_FEATURES_ALL = "Everything Who Was That uses is there."
