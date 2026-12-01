@@ -106,27 +106,31 @@ local function build(p)
     keepNote:SetWordWrap(true)
     keepNote:SetText(L.KEEP_FOR_NOTE)
 
-    -- Switches
+    -- Switches, each under the one before: a long description wraps and pushes the rest down.
     p.skipShortGroups = Theme.Toggle(p, L.SKIP_SHORT_GROUPS, L.SKIP_SHORT_GROUPS_NOTE,
         function(on) set("skipShortGroups", on) end)
-    p.skipShortGroups:SetPoint("TOPLEFT", pad, -184)
-    p.skipShortGroups:SetPoint("RIGHT", -pad, 0)
     p.logTargets = Theme.Toggle(p, L.LOG_TARGETS, L.LOG_TARGETS_NOTE, function(on) set("logTargets", on) end)
-    p.logTargets:SetPoint("TOPLEFT", pad, -230)
-    p.logTargets:SetPoint("RIGHT", -pad, 0)
     p.logWhispers = Theme.Toggle(p, L.LOG_WHISPERS, L.LOG_WHISPERS_NOTE, function(on) set("logWhispers", on) end)
-    p.logWhispers:SetPoint("TOPLEFT", pad, -276)
-    p.logWhispers:SetPoint("RIGHT", -pad, 0)
     p.minimap = Theme.Toggle(p, L.SHOW_MINIMAP, nil, function(on) set("minimap", on) end)
-    p.minimap:SetPoint("TOPLEFT", pad, -322)
-    p.minimap:SetPoint("RIGHT", -pad, 0)
+    local above
+    for _, toggle in ipairs({ p.skipShortGroups, p.logTargets, p.logWhispers, p.minimap }) do
+        if above then
+            toggle:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -10)
+        else
+            toggle:SetPoint("TOPLEFT", pad, -184)
+        end
+        toggle:SetPoint("RIGHT", -pad, 0)
+        above = toggle
+    end
 
     -- Delete all data
-    heading(p, L.DELETE_HEADING, -366)
+    local deleteHeading = heading(p, L.DELETE_HEADING, 0)
+    deleteHeading:ClearAllPoints()
+    deleteHeading:SetPoint("TOPLEFT", p.minimap, "BOTTOMLEFT", 0, -26)
     p.deleteButton = Theme.Button(p, L.DELETE_BUTTON, confirmDelete)
     p.deleteButton:SetBackdropBorderColor(unpack(C.danger))
     p.deleteButton.label:SetTextColor(unpack(C.danger))
-    p.deleteButton:SetPoint("TOPLEFT", pad, -390)
+    p.deleteButton:SetPoint("TOPLEFT", deleteHeading, "BOTTOMLEFT", 0, -8)
     local deleteNote = Theme.Text(p, "small", C.muted)
     deleteNote:SetPoint("LEFT", p.deleteButton, "RIGHT", 10, 0)
     deleteNote:SetPoint("RIGHT", -pad, 0)
@@ -135,7 +139,7 @@ local function build(p)
 
     -- Privacy and version
     local privacy = Theme.Text(p, "small", C.faint)
-    privacy:SetPoint("TOPLEFT", pad, -438)
+    privacy:SetPoint("TOPLEFT", p.deleteButton, "BOTTOMLEFT", 0, -20)
     privacy:SetPoint("RIGHT", -pad, 0)
     privacy:SetWordWrap(true)
     privacy:SetText(L.PRIVACY_LINE)
@@ -162,7 +166,7 @@ local fallback
 function SettingsPanel.Open()
     if category and Compat.OpenSettingsPage(category) then return end
     if not fallback then
-        fallback = Theme.Dialog("WhoWasThatSettings", 520, 516)
+        fallback = Theme.Dialog("WhoWasThatSettings", 520, 560)
         fallback.title:Hide()
         build(fallback)
     end

@@ -192,14 +192,21 @@ function Theme.Toggle(parent, label, description, onChange)
     b.label = Theme.Text(b, "body", C.text)
     b.label:SetPoint("TOPLEFT", 24, 0)
     b.label:SetText(label)
-    local height = 18
+    b:SetHeight(18)
     if description then
         b.description = Theme.Text(b, "small", C.muted)
         b.description:SetPoint("TOPLEFT", b.label, "BOTTOMLEFT", 0, -3)
+        b.description:SetPoint("RIGHT", 0, 0)
+        b.description:SetJustifyH("LEFT")
+        b.description:SetWordWrap(true)
         b.description:SetText(description)
-        height = 36
+        b:SetHeight(36)
+        -- A long description wraps, so grow to fit it once our width is known.
+        b:SetScript("OnSizeChanged", function(self)
+            local h = 21 + (self.description:GetStringHeight() or 15)
+            if math.abs((self:GetHeight() or 0) - h) > 0.5 then self:SetHeight(h) end
+        end)
     end
-    b:SetHeight(height)
     function b.SetChecked(self, checked) self.check:SetChecked(checked and true or false) end
     function b.GetChecked(self) return self.check:GetChecked() end
     b:SetScript("OnClick", function(self)
