@@ -127,7 +127,6 @@ L.DATA_FROM_NEWER_VERSION = "Your saved data comes from a newer version of Who W
 
 -- Recording state
 L.RECORDING_ACTIVE = "Recording"
-L.PAUSED_BATTLEGROUND = "Paused in battlegrounds. Who Was That doesn't record battleground players for now. Recording starts again when you leave."
 L.PAUSED_RESTRICTED = "Paused. The game is limiting what addons can see right now (%s). Recording starts again when it stops."
 L.PAUSED_SECRET = "Paused. The game is hiding who players are here. Recording starts again when you move somewhere else."
 L.PAUSED_NEWER_DATA = "Paused, because your saved data comes from a newer version of Who Was That."

@@ -62,9 +62,14 @@ function Main.CanEdit()
     return ns.db ~= nil and not state.newerData
 end
 
--- Called when the game hid a name or GUID: pause until the next zone change.
+function Main.InBattleground()
+    return state.inBattleground
+end
+
+-- Called when the game hid a name or GUID: pause until the next zone change. Not in a
+-- battleground, where hidden players are skipped one by one and the rest still recorded.
 function Main.NoteSecret()
-    if state.secretSeen then return end
+    if state.secretSeen or state.inBattleground then return end
     state.secretSeen = true
     Main.RefreshRecordingState()
 end

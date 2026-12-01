@@ -72,8 +72,7 @@ describe("This session", function()
         end)
 
         it("aren't recorded while paused", function()
-            w.inBattleground = true
-            w.fire("ZONE_CHANGED_NEW_AREA")
+            ns.Main.NoteSecret()
             target(Fake.member("Fredward", "Lightsmith", "00977D4A", { guid = FRED }))
             assert.equals(0, ns.Session.Count())
         end)

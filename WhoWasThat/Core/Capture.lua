@@ -39,9 +39,8 @@ function Capture.ScanGroup(reason)
         local info, secret = Compat.GetUnitInfo(unit)
         if secret then
             ns.Main.NoteSecret()
-            break
-        end
-        if info and Store.Record(db, info.guid, info, sighting, now) then
+            if not ns.Main.InBattleground() then break end
+        elseif info and Store.Record(db, info.guid, info, sighting, now) then
             changed = true
         end
     end
@@ -76,9 +75,11 @@ local function recordMet(info, source, alsoLog)
     Signals.Fire("DataChanged")
 end
 
+-- Not in a battleground: teammates already come in with the group, and other players
+-- there aren't wanted.
 function Capture.Target()
     local db = ns.db
-    if not db or not ns.Main.IsRecording() then return end
+    if not db or not ns.Main.IsRecording() or ns.Main.InBattleground() then return end
     local info, secret = Compat.GetUnitInfo("target")
     if secret then
         ns.Main.NoteSecret()

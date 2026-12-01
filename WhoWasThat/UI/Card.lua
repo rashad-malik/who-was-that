@@ -1,6 +1,6 @@
 -- The target card: a compact panel that follows my current target live. Shows the full
 -- name, class and level, guild and GUID, with Keep (star) and Copy. When recording is
--- paused (battlegrounds), an amber notice explains why and both buttons are struck
+-- paused, an amber notice explains why and both buttons are struck
 -- through and disabled.
 local _, ns = ...
 

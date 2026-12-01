@@ -45,14 +45,13 @@ describe("start-up", function()
         assert.is_false(ns.Main.CanEdit())
     end)
 
-    it("pauses in a battleground and resumes after leaving", function()
+    it("keeps recording in a battleground", function()
         w.fire("ADDON_LOADED", "WhoWasThat")
         w.inBattleground = true
+        w.restricted[3] = true
         w.fire("PLAYER_ENTERING_WORLD", false, false)
-        assert.is_false(ns.Main.IsRecording())
-        w.inBattleground = false
-        w.fire("ZONE_CHANGED_NEW_AREA")
         assert.is_true(ns.Main.IsRecording())
+        assert.is_true(ns.Main.InBattleground())
     end)
 
     it("looks at restrictions again after the restriction event", function()

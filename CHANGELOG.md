@@ -14,8 +14,8 @@
 - A minimap button (drag it around the edge) and an entry in the addons button.
 - "Keep (star)" on player right-click menus.
 - Key bindings: open the window, show the target card, star your target.
-- Recording pauses in battlegrounds, where the game hides who players are, and starts
-  again when you leave. The target card says so.
+- Battlegrounds: your team is recorded like any other group. Targets there aren't
+  recorded, and anyone the game hides is skipped.
 - Settings (gear in the window, or Options > AddOns): how long to keep players, keeping
   targets and whispers in the log, the minimap button, and Delete all data.
 - Search: one box finds players by name (first or surname), earlier names, guild, place,

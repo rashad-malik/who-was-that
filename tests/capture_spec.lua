@@ -182,19 +182,50 @@ describe("group capture", function()
         assert.is_nil(next(ns.db.players))
     end)
 
-    it("records nothing in a battleground, and starts again after", function()
-        login()
-        w.inBattleground = true
-        w.fire("ZONE_CHANGED_NEW_AREA")
-        w.setGroup("raid", { mira, fred })
-        roster()
-        assert.is_nil(next(ns.db.players))
+    describe("in a battleground", function()
+        local function enterBattleground()
+            w.inBattleground = true
+            w.restricted[3] = true   -- PvPMatch
+            w.restricted[4] = true   -- Map
+            w.fire("ZONE_CHANGED_NEW_AREA")
+        end
 
-        w.inBattleground = false
-        w.setGroup("party", { fred })
-        w.fire("ZONE_CHANGED_NEW_AREA")
-        w.runTimers()
-        assert.is_table(ns.db.players["Player-1234-0000BBBB"])
+        it("records teammates, even with the PvP and map limits on", function()
+            login()
+            enterBattleground()
+            w.setGroup("raid", { mira, fred })
+            roster()
+            assert.is_true(ns.Main.IsRecording())
+            assert.is_table(ns.db.players["Player-1234-0000AAAA"])
+            assert.is_table(ns.db.players["Player-1234-0000BBBB"])
+        end)
+
+        it("skips a hidden teammate and records the rest", function()
+            login()
+            enterBattleground()
+            mira.first = Fake.secret()
+            w.setGroup("raid", { mira, fred })
+            roster()
+            assert.is_true(ns.Main.IsRecording())
+            assert.is_nil(ns.db.players["Player-1234-0000AAAA"])
+            assert.is_table(ns.db.players["Player-1234-0000BBBB"])
+        end)
+
+        it("leaves targets out", function()
+            login()
+            enterBattleground()
+            w.units.target = Fake.member("Enemy", "Player", "0000CCCC")
+            w.fire("PLAYER_TARGET_CHANGED")
+            assert.equals(0, ns.Session.Count())
+        end)
+
+        it("pauses for the limits again after leaving, while they're on", function()
+            login()
+            enterBattleground()
+            w.inBattleground = false
+            w.fire("ZONE_CHANGED_NEW_AREA")
+            assert.is_false(ns.Main.IsRecording())
+        end)
     end)
 
     it("prunes old players a few seconds after login", function()

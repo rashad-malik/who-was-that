@@ -93,9 +93,8 @@ describe("/wwt check", function()
     end)
 
     it("shows the paused reason", function()
-        w.inBattleground = true
-        w.fire("ZONE_CHANGED_NEW_AREA")
+        ns.Main.NoteSecret()
         ns.Diagnostics.Run()
-        assert.matches("Paused in battlegrounds", joined(w.chat), 1, true)
+        assert.matches(ns.L.PAUSED_SECRET, joined(w.chat), 1, true)
     end)
 end)

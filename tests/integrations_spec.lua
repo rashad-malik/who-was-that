@@ -131,8 +131,7 @@ describe("ways in", function()
         end)
 
         it("adds nothing while paused", function()
-            w.inBattleground = true
-            w.fire("ZONE_CHANGED_NEW_AREA")
+            ns.Main.NoteSecret()
             assert.same({}, w.openMenu("MENU_UNIT_TARGET", { unit = "target" }))
         end)
 

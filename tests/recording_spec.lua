@@ -12,10 +12,11 @@ describe("Recording", function()
         assert.is_false(Recording.Evaluate({}))
     end)
 
-    it("pauses in battlegrounds", function()
-        local paused, reason = Recording.Evaluate({ inBattleground = true })
-        assert.is_true(paused)
-        assert.equals("battleground", reason)
+    it("records in battlegrounds, even with the PvP and map limits on", function()
+        assert.is_false(Recording.Evaluate({
+            inBattleground = true,
+            restrictions = { { name = "PvPMatch", active = true }, { name = "Map", active = true } },
+        }))
     end)
 
     it("ignores restrictions that don't hide who players are", function()
@@ -48,14 +49,13 @@ describe("Recording", function()
     end)
 
     it("puts data from a newer version first", function()
-        local _, reason = Recording.Evaluate({ newerData = true, inBattleground = true })
+        local _, reason = Recording.Evaluate({ newerData = true, secretSeen = true })
         assert.equals("newer", reason)
     end)
 
     it("describes each state in plain words", function()
         local L = ns.L
         assert.equals(L.RECORDING_ACTIVE, Recording.Describe(L, false))
-        assert.equals(L.PAUSED_BATTLEGROUND, Recording.Describe(L, true, "battleground"))
         assert.matches("PvPMatch", Recording.Describe(L, true, "restricted", "PvPMatch"))
         assert.equals(L.PAUSED_SECRET, Recording.Describe(L, true, "secret"))
     end)

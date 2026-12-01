@@ -29,8 +29,8 @@ are off unless you switch them on.
 - **It doesn't automate anything.** It only reads what the game shows you and remembers it.
 - **It doesn't record strangers.** No chat channels, no players you just walk past or
   mouse over. Only people you group with, plus targets and whispers for this session.
-- **It pauses in battlegrounds** and records nothing there for now. The target card shows a
-  notice while it's paused, and recording starts again when you leave.
+- **In battlegrounds it only records your team.** Players you target there aren't
+  recorded, and anyone the game hides is skipped.
 
 ## Where your data lives
 

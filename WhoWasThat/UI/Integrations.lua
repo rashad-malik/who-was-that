@@ -12,8 +12,8 @@ Integrations.compartment = Compat.AddToCompartment(L.ADDON_TITLE, Theme.ICON, fu
     if mouseButton == "RightButton" then ns.Window.Toggle() else ns.Card.Toggle() end
 end)
 
--- "Keep (star)" on player right-click menus. Left out while recording is paused: in a
--- battleground the game hides who players are.
+-- "Keep (star)" on player right-click menus. Left out while recording is paused, when the
+-- game may be hiding who players are.
 Integrations.menus = Compat.AddToUnitMenus(L.ADDON_TITLE, function(guid, name, unit)
     if not ns.Main.IsRecording() then return nil end
     local label = ns.Stars.IsStarred(guid) and L.MENU_UNSTAR or L.MENU_KEEP
