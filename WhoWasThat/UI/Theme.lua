@@ -247,7 +247,7 @@ function Theme.Dialog(name, width, height)
     f.title:SetPoint("TOPLEFT", 14, -12)
     f.title:SetPoint("RIGHT", -36, 0)
     f.closeButton = Theme.IconButton(f, 14, "uitools-icon-close", "Interface\\Buttons\\UI-StopButton",
-        function() f:Hide() end, { { text = ns.L.CLOSE } })
+        function() f:Hide() end)
     f.closeButton:SetPoint("TOPRIGHT", -12, -12)
     return f
 end

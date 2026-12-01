@@ -118,6 +118,18 @@ describe("tips", function()
         assert.is_false(Tips.IsShown())
     end)
 
+    it("adds no hint to close buttons", function()
+        w.fire("ADDON_LOADED", "WhoWasThat")
+        w.slash("")
+        ns.CopyBox.Show("x", "Copy 1 player")
+        assert.is_nil(w.named.WhoWasThatCopyBox.closeButton.tooltip)
+        for _, frame in ipairs(w.frames) do
+            if frame.icon and frame.parent and frame.parent.parent == w.named.WhoWasThatWindow then
+                assert.is_nil(frame.tooltip)
+            end
+        end
+    end)
+
     it("adds no hint to stars or the row's Copy link", function()
         w.fire("ADDON_LOADED", "WhoWasThat")
         ns.db.players["Player-1-1"] = { n = "P", ls = w.now, s = { { t = w.now, s = "t" } } }

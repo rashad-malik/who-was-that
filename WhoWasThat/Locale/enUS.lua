@@ -16,7 +16,6 @@ L.HELP_HELP = "/wwt help  show this list"
 L.NOT_YET = "That part isn't ready yet. It's coming in a later update."
 
 -- Main window
-L.CLOSE = "Close"
 L.TAB_LOG = "Log %s"
 L.FILTER_ALL = "Everyone"
 L.FILTER_GROUP = "Grouped"

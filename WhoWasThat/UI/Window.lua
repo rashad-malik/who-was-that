@@ -255,7 +255,7 @@ local function buildHeader(f)
     title:SetText(L.ADDON_TITLE)
 
     local close = Theme.IconButton(header, 16, "uitools-icon-close", "Interface\\Buttons\\UI-StopButton",
-        function() f:Hide() end, { { text = L.CLOSE } })
+        function() f:Hide() end)
     close:SetPoint("RIGHT", -10, 0)
 
     local rule = header:CreateTexture(nil, "ARTWORK")
