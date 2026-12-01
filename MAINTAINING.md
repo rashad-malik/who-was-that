@@ -3,16 +3,19 @@
 ## Install for development
 
 Link the repo's addon folder into the Forever AddOns folder, so the game loads your working
-copy. In an **administrator** Command Prompt (not PowerShell; `mklink` is a cmd built-in):
+copy. Run these **from the repo's root folder**. The AddOns path below is the default install
+location; change it if your game is installed elsewhere.
+
+In an **administrator** Command Prompt (not PowerShell; `mklink` is a cmd built-in):
 
 ```cmd
-mklink /J "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\WhoWasThat" "<path to this repo>\WhoWasThat"
+mklink /J "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\WhoWasThat" "%CD%\WhoWasThat"
 ```
 
 From PowerShell the same thing is:
 
 ```powershell
-New-Item -ItemType Junction -Path "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\WhoWasThat" -Target "<path to this repo>\WhoWasThat"
+New-Item -ItemType Junction -Path "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\WhoWasThat" -Target "$PWD\WhoWasThat"
 ```
 
 After changing Lua files, `/reload` in game. After adding or renaming a file, restart the
