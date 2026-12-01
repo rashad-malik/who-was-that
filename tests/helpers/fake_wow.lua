@@ -77,6 +77,7 @@ function Methods.CreateFontString(self) return newObject("FontString", nil, self
 function Methods.CreateTexture(self) return newObject("Texture", nil, self) end
 function Methods.CreateMaskTexture(self) return newObject("MaskTexture", nil, self) end
 function Methods.GetFont() return "Fonts\\FRIZQT__.TTF", 12, "" end
+function Methods.HighlightText(self) self.highlighted = true end
 function Methods.SetChecked(self, checked) self.checked = checked end
 function Methods.GetChecked(self) return self.checked end
 

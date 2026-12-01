@@ -11,6 +11,7 @@ ns.CopyBox = CopyBox
 
 CopyBox.NAME = "WhoWasThatCopyBox"
 CopyBox.CLOSE_DELAY = 0.6
+CopyBox.MODIFIER_KEYS = { LCTRL = true, RCTRL = true, LMETA = true, RMETA = true }
 
 local frame
 
@@ -81,9 +82,15 @@ local function build()
         end
     end)
     edit:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    -- A click inside places the cursor and drops the selection; select everything again.
+    edit:SetScript("OnMouseUp", function(self) self:HighlightText() end)
     edit:SetScript("OnEscapePressed", function() f:Hide() end)
-    edit:SetScript("OnKeyDown", function(_, key)
-        if key == "C" and (Compat.IsControlKeyDown() or Compat.IsMetaKeyDown()) then
+    edit:SetScript("OnKeyDown", function(self, key)
+        if CopyBox.MODIFIER_KEYS[key] then
+            -- Ctrl (or Cmd) goes down before C: make sure everything is selected by then,
+            -- even if a click or an arrow key cleared the selection.
+            self:HighlightText()
+        elseif key == "C" and (Compat.IsControlKeyDown() or Compat.IsMetaKeyDown()) then
             CopyBox.OnCopied()
         end
     end)
