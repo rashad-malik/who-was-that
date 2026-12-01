@@ -21,6 +21,7 @@ Core\Recording.lua
 Core\Capture.lua
 Core\Diagnostics.lua
 UI\Theme.lua
+UI\Tips.lua
 UI\ScrollList.lua
 UI\Rows.lua
 UI\CopyBox.lua

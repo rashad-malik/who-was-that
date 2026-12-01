@@ -69,6 +69,9 @@ Rows.context = {
 
 local TEXT_LEFT = Rows.PAD + 36   -- after the checkbox and the dot
 
+-- The frame tips sit beside (the window that owns the rows); set by that window.
+Rows.tipSide = nil
+
 -- Lay out the hover links right to left, showing only the ones that apply.
 local function layoutActions(row)
     local item = row.item
@@ -111,7 +114,7 @@ end
 local function onLeave(row)
     if row:IsMouseOver() then return end
     setHover(row, false)
-    Compat.HideTooltip()
+    ns.Tips.Leave()
 end
 
 function Rows.CanSelectGroup(item)
@@ -157,22 +160,19 @@ local function build(row)
     row.noteIcon.icon:SetAllPoints()
     row.noteIcon.icon:SetTexture(Theme.NOTE_FILE)
     row.noteIcon:SetScript("OnClick", function() ns.Stars.EditNote(row.item.guid) end)
-    row.noteIcon:SetScript("OnEnter", function(self)
+    -- The note replaces the row's tip while the mouse is on the icon.
+    row.noteIcon:SetScript("OnEnter", function()
         local p = row.item and row.item.p
         if p and p.nt then
-            Compat.ShowTooltip(self, { tinted(L.NOTE, C.muted), tinted(p.nt, C.text, true) })
+            ns.Tips.Enter(row, { tinted(L.NOTE, C.muted), tinted(p.nt, C.text, true) }, Rows.tipSide)
         end
     end)
-    row.noteIcon:SetScript("OnLeave", function()
-        Compat.HideTooltip()
-        onLeave(row)
-    end)
+    row.noteIcon:SetScript("OnLeave", function() onLeave(row) end)
 
     -- Hover actions, left of the star and note
     row.actions = Compat.CreateFrame("Frame", nil, row)
     row.actions:SetSize(150, 20)
     row.copyButton = Theme.Link(row.actions, L.COPY, function() Rows.context.onCopy(row.item) end)
-    row.copyButton.tooltip = { { text = L.COPY_THIS_PLAYER } }
     row.noteLink = Theme.Link(row.actions, L.ADD_NOTE, function() ns.Stars.EditNote(row.item.guid) end)
     row.groupLink = Theme.Link(row.actions, L.SELECT_THEIR_GROUP, function() Rows.context.onSelectGroup(row.item) end)
     for _, child in ipairs({ row.copyButton, row.noteLink, row.groupLink, row.star }) do
@@ -187,7 +187,7 @@ local function build(row)
         local item = self.item
         if not item or item.header then return end
         setHover(self, true)
-        Compat.ShowTooltip(self, Rows.TooltipLines(item.guid, item.p))
+        ns.Tips.Enter(self, Rows.TooltipLines(item.guid, item.p), Rows.tipSide)
     end)
     row:SetScript("OnLeave", onLeave)
 end

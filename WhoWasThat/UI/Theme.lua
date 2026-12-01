@@ -64,7 +64,7 @@ function Theme.Fill(parent, color, layer)
     return tex
 end
 
--- A flat button. tooltip: optional Compat.ShowTooltip lines.
+-- A flat button. tooltip: optional ns.Tips lines.
 function Theme.Button(parent, label, onClick, tooltip)
     local b = Compat.CreateFrame("Button", nil, parent, "BackdropTemplate")
     Theme.Backdrop(b, C.button)
@@ -79,11 +79,11 @@ function Theme.Button(parent, label, onClick, tooltip)
     b:SetLabel(label)
     b:SetScript("OnEnter", function(self)
         if self:IsEnabled() then self:SetBackdropColor(unpack(C.buttonHover)) end
-        if self.tooltip then Compat.ShowTooltip(self, self.tooltip) end
+        if self.tooltip then ns.Tips.Enter(self, self.tooltip) end
     end)
     b:SetScript("OnLeave", function(self)
         self:SetBackdropColor(unpack(C.button))
-        Compat.HideTooltip()
+        if self.tooltip then ns.Tips.Leave() end
     end)
     b:SetScript("OnClick", onClick)
     return b
@@ -124,11 +124,11 @@ function Theme.IconButton(parent, size, atlas, file, onClick, tooltip)
     b.tooltip = tooltip
     b:SetScript("OnEnter", function(self)
         self.icon:SetVertexColor(unpack(C.text))
-        if self.tooltip then Compat.ShowTooltip(self, self.tooltip) end
+        if self.tooltip then ns.Tips.Enter(self, self.tooltip) end
     end)
     b:SetScript("OnLeave", function(self)
         self.icon:SetVertexColor(unpack(C.muted))
-        Compat.HideTooltip()
+        if self.tooltip then ns.Tips.Leave() end
     end)
     b:SetScript("OnClick", onClick)
     return b
@@ -146,11 +146,11 @@ function Theme.Link(parent, label, onClick)
     b:SetLabel(label)
     b:SetScript("OnEnter", function(self)
         self.label:SetTextColor(1, 1, 1, 1)
-        if self.tooltip then Compat.ShowTooltip(self, self.tooltip) end
+        if self.tooltip then ns.Tips.Enter(self, self.tooltip) end
     end)
     b:SetScript("OnLeave", function(self)
         self.label:SetTextColor(unpack(C.accent))
-        if self.tooltip then Compat.HideTooltip() end
+        if self.tooltip then ns.Tips.Leave() end
     end)
     b:SetScript("OnClick", onClick)
     return b
@@ -204,7 +204,8 @@ function Theme.SetStarIcon(texture, starred)
     end
 end
 
--- A star toggle. Call SetStarred to show the state; onClick decides what happens.
+-- A star toggle, with no hint of its own (the note box title says what starring does).
+-- Call SetStarred to show the state; onClick decides what happens.
 function Theme.StarButton(parent, size, onClick)
     local b = Compat.CreateFrame("Button", nil, parent)
     b:SetSize(size, size)
@@ -213,16 +214,13 @@ function Theme.StarButton(parent, size, onClick)
     function b.SetStarred(self, starred)
         self.starred = starred and true or false
         Theme.SetStarIcon(self.icon, self.starred)
-        self.tooltip = { { text = self.starred and ns.L.STAR_ON_TIP or ns.L.STAR_OFF_TIP } }
     end
     b:SetStarred(false)
     b:SetScript("OnEnter", function(self)
         if not self.starred then self.icon:SetAlpha(0.8) end
-        Compat.ShowTooltip(self, self.tooltip)
     end)
     b:SetScript("OnLeave", function(self)
         Theme.SetStarIcon(self.icon, self.starred)
-        Compat.HideTooltip()
     end)
     b:SetScript("OnClick", onClick)
     return b

@@ -80,7 +80,8 @@ The addon ships a single `WhoWasThat_Camelot.toc` ("Camelot" is Forever's game t
 | `Core/Recording.lua` | Whether we're recording or paused, and why. |
 | `Core/Capture.lua` | Scans the group on roster and zone changes. |
 | `Core/Diagnostics.lua` | `/wwt check`. |
-| `UI/Theme.lua` | Colours, fonts, flat buttons, chips. |
+| `UI/Theme.lua` | Colours, fonts, flat buttons, chips, stars, dialogs. |
+| `UI/Tips.lua` | Our tooltip: rest delay, swap in place, fade. Timings at the top. |
 | `UI/ScrollList.lua` | Virtual list: ScrollBox, or our own fallback. |
 | `UI/Rows.lua` | Day heading and player rows, hover details. |
 | `UI/Window.lua` | The main window. |

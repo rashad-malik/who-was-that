@@ -32,7 +32,6 @@ L.SELECT_ALL_TIP = "Tick everyone in this view"
 L.CLEAR = "Clear"
 L.SELECT_THEIR_GROUP = "Select their group"
 L.COPY = "Copy"
-L.COPY_THIS_PLAYER = "Copy this player"
 L.COPY_ONE = "Copy 1 player"
 L.COPY_MANY = "Copy %s players"
 L.COPY_SHORT = "Copy %s"
@@ -44,8 +43,6 @@ L.SAVE_NOW_TIP = "Reloads your interface so the game writes your data to disk no
 
 -- Stars and notes
 L.TAB_STARRED = "Starred %s"
-L.STAR_OFF_TIP = "Keep (star): kept forever, with an optional note"
-L.STAR_ON_TIP = "Starred: kept forever. Click to unstar."
 L.NOTE_PROMPT = "Why are you keeping them? (optional)"
 L.NOTE_TITLE_NEW = "Keep %s"
 L.NOTE_TITLE_EDIT = "Note for %s"

@@ -78,7 +78,6 @@ ui Enum.AddOnRestrictionType
 ui UNKNOWNOBJECT
 ui UIParent
 ui UISpecialFrames
-ui GameTooltip
 ui GameFontHighlight
 ui LOCALIZED_CLASS_NAMES_MALE
 ui ScrollBoxConstants.RetainScrollPosition

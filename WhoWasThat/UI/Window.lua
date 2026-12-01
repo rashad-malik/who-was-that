@@ -411,6 +411,7 @@ local function build()
     end
     f:EnableMouse(true)
     Compat.CloseOnEscape(Window.NAME)
+    Rows.tipSide = f
 
     local header = buildHeader(f)
     local tabs = buildTabs(f, header)
@@ -436,6 +437,7 @@ local function build()
     f:SetScript("OnShow", function()
         if dirty then Window.Refresh() end
     end)
+    f:SetScript("OnHide", function() ns.Tips.Leave() end)
     f:SetScript("OnSizeChanged", function()
         Window.LayoutChips(f)
         Window.UpdateFooter()

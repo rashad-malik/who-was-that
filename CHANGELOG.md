@@ -15,6 +15,8 @@
   notes from the row; hover the note icon to read it. Unstarring someone with a note asks
   whether to keep it.
 - The Starred tab lists everyone you've starred, with their notes.
+- Calmer tooltips: they appear once the mouse rests, swap in place, sit beside the
+  window and fade in and out.
 - Old players are removed after 30 days, a few seconds after login. Starred players are
   always kept.
 - "Save now" writes your data to disk straight away.

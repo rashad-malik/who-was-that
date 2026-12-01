@@ -78,6 +78,21 @@ function Methods.CreateTexture(self) return newObject("Texture", nil, self) end
 function Methods.CreateMaskTexture(self) return newObject("MaskTexture", nil, self) end
 function Methods.GetFont() return "Fonts\\FRIZQT__.TTF", 12, "" end
 function Methods.HighlightText(self) self.highlighted = true end
+function Methods.GetTop() return 500 end
+function Methods.GetRight() return 900 end
+function Methods.GetStringHeight() return 14 end
+function Methods.SetAlpha(self, alpha) self.alpha = alpha end
+-- Animations finish at once in tests.
+function Methods.CreateAnimationGroup(self)
+    local group = newObject("AnimationGroup", nil, self)
+    group.CreateAnimation = function(g) return newObject("Animation", nil, g) end
+    group.Play = function(g)
+        g.playing = true
+        if g.scripts.OnFinished then g.scripts.OnFinished(g) end
+    end
+    group.Stop = function(g) g.playing = false end
+    return group
+end
 function Methods.SetChecked(self, checked) self.checked = checked end
 function Methods.GetChecked(self) return self.checked end
 
@@ -141,11 +156,6 @@ function Fake.install()
     G.CreateFont = function(name) return newObject("Font", name) end
     G.GameFontHighlight = newObject("Font", "GameFontHighlight")
     G.UISpecialFrames = {}
-    G.GameTooltip = newObject("GameTooltip", "GameTooltip")
-    G.GameTooltip.lines = {}
-    function G.GameTooltip.ClearLines(self) self.lines = {} end
-    function G.GameTooltip.AddLine(self, text) self.lines[#self.lines + 1] = text end
-    function G.GameTooltip.AddDoubleLine(self, l, r) self.lines[#self.lines + 1] = l .. " | " .. r end
     G.C_Timer = { After = function(_, fn) w.timers[#w.timers + 1] = fn end }
     G.C_EventUtils = { IsEventValid = function(event) return not w.invalidEvents[event] end }
     G.C_AddOns = {

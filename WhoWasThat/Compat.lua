@@ -229,23 +229,9 @@ function Compat.SetIcon(texture, atlas, file)
     return false
 end
 
--- lines: { { text =, r =, g =, b =, wrap = } or { left =, right =, ... } }
-function Compat.ShowTooltip(owner, lines)
-    if not GameTooltip then return end
-    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:ClearLines()
-    for _, l in ipairs(lines) do
-        if l.right then
-            GameTooltip:AddDoubleLine(l.left, l.right, l.r or 0.6, l.g or 0.62, l.b or 0.66, 1, 1, 1)
-        else
-            GameTooltip:AddLine(l.text, l.r or 1, l.g or 1, l.b or 1, l.wrap)
-        end
-    end
-    GameTooltip:Show()
-end
-
-function Compat.HideTooltip()
-    if GameTooltip then GameTooltip:Hide() end
+-- Width of the screen in UI units, for placing tips on the side with room.
+function Compat.ScreenWidth()
+    return UIParent:GetWidth()
 end
 
 -- A virtual list using Blizzard's ScrollBox: only visible rows exist as frames.
