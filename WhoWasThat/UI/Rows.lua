@@ -72,42 +72,74 @@ local TEXT_LEFT = Rows.PAD + 36   -- after the checkbox and the dot
 -- The frame tips sit beside (the window that owns the rows); set by that window.
 Rows.tipSide = nil
 
--- Lay out the hover links right to left, showing only the ones that apply.
+Rows.LINK_GAP = 10
+Rows.MIN_NAME = 90     -- hover links never squeeze the name below this
+
+-- Width of the star, plus the note icon when shown, from the row's right edge.
+local function clusterWidth(row)
+    local width = Rows.PAD + row.star:GetWidth()
+    if row.noteIcon:IsShown() then width = width + 6 + row.noteIcon:GetWidth() end
+    return width
+end
+
+-- Where the text has to stop, measured from the row's left edge.
+local function textRight(row, actionsWidth)
+    local right = row:GetWidth() - clusterWidth(row) - Rows.PAD
+    if actionsWidth > 0 then right = right - actionsWidth - Rows.LINK_GAP end
+    return right
+end
+
+-- Lay out the hover links right to left, most useful first, keeping only those that fit
+-- beside a readable name: Copy, then the note link, then "Select their group".
+-- Returns the width they take.
 local function layoutActions(row)
     local item = row.item
     local p = item and item.p
-    local links = { row.copyButton }
-    row.noteLink:SetShown(ns.Store.CanEditNote(p))
-    if row.noteLink:IsShown() then
-        row.noteLink:SetLabel(p.nt and L.EDIT_NOTE or L.ADD_NOTE)
-        links[#links + 1] = row.noteLink
-    end
-    row.groupLink:SetShown(Rows.CanSelectGroup(item) and true or false)
-    if row.groupLink:IsShown() then links[#links + 1] = row.groupLink end
-    local width = 0
-    for i, link in ipairs(links) do
+    row.noteLink:SetLabel(p and p.nt and L.EDIT_NOTE or L.ADD_NOTE)
+    local candidates = { row.copyButton }
+    if ns.Store.CanEditNote(p) then candidates[#candidates + 1] = row.noteLink end
+    if Rows.CanSelectGroup(item) then candidates[#candidates + 1] = row.groupLink end
+
+    row.name:SetWidth(0)
+    local keepName = math.min(row.name:GetStringWidth(), Rows.MIN_NAME)
+    local room = row:GetWidth() - clusterWidth(row) - Rows.PAD - Rows.LINK_GAP - TEXT_LEFT - keepName
+
+    local width, shown = 0, {}
+    for _, link in ipairs({ row.copyButton, row.noteLink, row.groupLink }) do link:Hide() end
+    for _, link in ipairs(candidates) do
+        local extra = link:GetWidth() + (#shown > 0 and Rows.LINK_GAP or 0)
+        if width + extra > room then break end
         link:ClearAllPoints()
-        if i == 1 then
+        if #shown == 0 then
             link:SetPoint("RIGHT", row.actions, "RIGHT")
         else
-            link:SetPoint("RIGHT", links[i - 1], "LEFT", -10, 0)
-            width = width + 10
+            link:SetPoint("RIGHT", shown[#shown], "LEFT", -Rows.LINK_GAP, 0)
         end
-        width = width + link:GetWidth()
+        link:Show()
+        shown[#shown + 1] = link
+        width = width + extra
     end
-    row.actions:SetWidth(width)
+    row.actions:SetWidth(math.max(width, 1))
+    return width
 end
 
--- Hover actions sit just left of the star; the text makes room for them.
+-- Hover actions sit just left of the star; the text makes room for them, and a long name
+-- is cut short with "..." rather than running underneath.
 local function setHover(row, on)
     local item = row.item
     on = (on and item and not item.header) and true or false
     row.hover:SetShown(on)
-    row.actions:SetShown(on)
-    if on then layoutActions(row) end
-    local edge = on and row.actions or row.rightEdge
+    local actionsWidth = on and layoutActions(row) or 0
+    row.actions:SetShown(actionsWidth > 0)
+    local edge = actionsWidth > 0 and row.actions or row.rightEdge
     row.details:SetPoint("RIGHT", edge, "LEFT", -Rows.PAD, 0)
     row.line2:SetPoint("RIGHT", edge, "LEFT", -Rows.PAD, 0)
+    row.name:SetWidth(0)
+    -- A recycled row may not have its width yet; OnSizeChanged fits it again once it does.
+    if item and not item.header and row:GetWidth() > TEXT_LEFT + Rows.MIN_NAME then
+        local fits = textRight(row, actionsWidth) - TEXT_LEFT
+        row.name:SetWidth(math.max(1, math.min(row.name:GetStringWidth(), fits)))
+    end
 end
 
 -- The mouse can move from the row onto its own buttons; only leave when it's gone.
@@ -190,6 +222,7 @@ local function build(row)
         ns.Tips.Enter(self, Rows.TooltipLines(item.guid, item.p), Rows.tipSide)
     end)
     row:SetScript("OnLeave", onLeave)
+    row:SetScript("OnSizeChanged", function(self) setHover(self, self.hover:IsShown()) end)
 end
 
 local function showParts(row, isHeader)

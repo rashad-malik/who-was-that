@@ -162,6 +162,76 @@ describe("stars and notes in the window", function()
         end)
     end)
 
+    describe("hover links in a narrow window", function()
+        -- Player 2: starred with a note, and grouped, so all three links apply.
+        local row
+        before_each(function()
+            Fake.run(rowFor(2).star, "OnClick")
+            typeNote("note")
+            Fake.run(noteBox().saveButton, "OnClick")
+            row = rowFor(2)
+        end)
+
+        local function hoverAt(width)
+            row:SetWidth(width)
+            Fake.run(row, "OnEnter")
+        end
+
+        -- Everything shown must fit between the text start and the star.
+        local function assertNoOverlap()
+            local right = row:GetWidth() - 12 - row.star:GetWidth() - 6 - row.noteIcon:GetWidth()
+            local used = 48 + row.name:GetWidth()
+            if row.actions:IsShown() then used = used + 10 + row.actions:GetWidth() end
+            assert.is_true(used <= right, ("text and links need %d px, only %d available"):format(used, right))
+        end
+
+        it("shows all three links when there's room", function()
+            hoverAt(460)
+            assert.is_true(row.copyButton:IsShown())
+            assert.is_true(row.noteLink:IsShown())
+            assert.is_true(row.groupLink:IsShown())
+            assertNoOverlap()
+        end)
+
+        it("drops 'Select their group' first", function()
+            hoverAt(300)
+            assert.is_true(row.copyButton:IsShown())
+            assert.is_true(row.noteLink:IsShown())
+            assert.is_false(row.groupLink:IsShown())
+            assertNoOverlap()
+        end)
+
+        it("keeps Copy longest", function()
+            hoverAt(220)
+            assert.is_true(row.copyButton:IsShown())
+            assert.is_false(row.noteLink:IsShown())
+            assert.is_false(row.groupLink:IsShown())
+            assertNoOverlap()
+        end)
+
+        it("shows no links at all when even Copy won't fit", function()
+            hoverAt(150)
+            assert.is_false(row.actions:IsShown())
+        end)
+
+        it("cuts a long name short instead of running under the links", function()
+            player(2).n = "Néphélées Krastinovavitchelaborovskaya"
+            ns.Window.Refresh()
+            row = rowFor(2)
+            hoverAt(300)
+            assertNoOverlap()
+            assert.is_true(row.name:GetWidth() < row.name:GetStringWidth())
+        end)
+
+        it("re-fits when the row is resized while hovered", function()
+            hoverAt(460)
+            row:SetWidth(220)
+            Fake.run(row, "OnSizeChanged")
+            assert.is_false(row.groupLink:IsShown())
+            assertNoOverlap()
+        end)
+    end)
+
     describe("the Starred tab", function()
         it("shows its count and an empty message", function()
             assert.equals("Starred 0", window().tabs.starred.label.text)
