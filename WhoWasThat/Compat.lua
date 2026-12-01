@@ -42,6 +42,14 @@ local function call(fn, ...)
     return pcall(fn, ...)
 end
 
+-- The n-th value a game function returns, or nil if it's missing or errored (so an error
+-- message never passes for a real value).
+local function nth(n, fn, ...)
+    local results = { call(fn, ...) }
+    if not results[1] then return nil end
+    return results[n + 1]
+end
+
 ---------------------------------------------------------------- events and timers
 
 local handlers = {}
@@ -133,8 +141,119 @@ function Compat.Now()
 end
 
 -- Local date and time text for a timestamp, e.g. Compat.FormatTime("%H:%M", t).
+-- "*t" returns a date table instead, as in Lua's os.date.
 function Compat.FormatTime(pattern, t)
     return date(pattern, t)
+end
+
+-- A timestamp from a local date table.
+function Compat.MakeTime(dateTable)
+    return time(dateTable)
+end
+
+-- Writes saved data to disk by reloading the interface (WoW only writes it on logout or
+-- reload).
+function Compat.ReloadUI()
+    C_UI.Reload()
+end
+
+---------------------------------------------------------------- UI building blocks
+-- Methods on frames we created (SetPoint, SetText...) are called directly by the UI files;
+-- everything global goes through here.
+
+function Compat.CreateFrame(kind, name, parent, template)
+    return CreateFrame(kind, name, parent or UIParent, template)
+end
+
+-- Let Esc close a named frame.
+function Compat.CloseOnEscape(frameName)
+    if type(UISpecialFrames) == "table" then
+        table.insert(UISpecialFrames, frameName)
+    end
+end
+
+-- A font object copied from one of Blizzard's standard ones, at our own size.
+function Compat.MakeFont(name, baseName, size)
+    local font = CreateFont(name)
+    local base = _G[baseName]
+    if base then font:CopyFontObject(base) end
+    local path, _, flags = font:GetFont()
+    if path then font:SetFont(path, size, flags or "") end
+    return font
+end
+
+function Compat.ClassColor(classFile)
+    if classFile and C_ClassColor and C_ClassColor.GetClassColor then
+        local ok, color = call(C_ClassColor.GetClassColor, classFile)
+        if ok and type(color) == "table" and color.GetRGB then return color:GetRGB() end
+    end
+    return 0.55, 0.57, 0.6
+end
+
+-- The class name in the player's language, from the stored class file name ("ROGUE").
+function Compat.ClassName(classFile)
+    if type(classFile) ~= "string" then return nil end
+    if type(LOCALIZED_CLASS_NAMES_MALE) == "table" and LOCALIZED_CLASS_NAMES_MALE[classFile] then
+        return LOCALIZED_CLASS_NAMES_MALE[classFile]
+    end
+    return classFile:sub(1, 1) .. classFile:sub(2):lower()
+end
+
+-- Use an atlas if this client has it, otherwise a texture file. Returns true for the atlas.
+function Compat.SetIcon(texture, atlas, file)
+    if atlas and C_Texture and C_Texture.GetAtlasInfo then
+        local ok, info = call(C_Texture.GetAtlasInfo, atlas)
+        if ok and info then
+            texture:SetAtlas(atlas)
+            return true
+        end
+    end
+    if file then texture:SetTexture(file) end
+    return false
+end
+
+-- lines: { { text =, r =, g =, b =, wrap = } or { left =, right =, ... } }
+function Compat.ShowTooltip(owner, lines)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    GameTooltip:ClearLines()
+    for _, l in ipairs(lines) do
+        if l.right then
+            GameTooltip:AddDoubleLine(l.left, l.right, l.r or 0.6, l.g or 0.62, l.b or 0.66, 1, 1, 1)
+        else
+            GameTooltip:AddLine(l.text, l.r or 1, l.g or 1, l.b or 1, l.wrap)
+        end
+    end
+    GameTooltip:Show()
+end
+
+function Compat.HideTooltip()
+    if GameTooltip then GameTooltip:Hide() end
+end
+
+-- A virtual list using Blizzard's ScrollBox: only visible rows exist as frames.
+-- extentOf(item) gives a row's height; initRow(button, item) fills a recycled Button.
+-- Returns { box =, bar =, SetData = function(self, items) } or nil if this client can't.
+function Compat.CreateScrollBoxList(parent, extentOf, initRow)
+    if not (CreateScrollBoxListLinearView and CreateDataProvider and ScrollUtil
+        and ScrollUtil.InitScrollBoxListWithScrollBar) then
+        return nil
+    end
+    local ok, list = pcall(function()
+        local box = CreateFrame("Frame", nil, parent, "WowScrollBoxList")
+        local bar = CreateFrame("EventFrame", nil, parent, "MinimalScrollBar")
+        local view = CreateScrollBoxListLinearView()
+        view:SetElementExtentCalculator(function(_, item) return extentOf(item) end)
+        view:SetElementInitializer("Button", initRow)
+        ScrollUtil.InitScrollBoxListWithScrollBar(box, bar, view)
+        return { box = box, bar = bar }
+    end)
+    if not ok then return nil end
+    local retain = ScrollBoxConstants and ScrollBoxConstants.RetainScrollPosition
+    function list.SetData(_, items)
+        list.box:SetDataProvider(CreateDataProvider(items), retain)
+    end
+    return list
 end
 
 ---------------------------------------------------------------- names
@@ -155,6 +274,8 @@ local function joinedName(fn, unit)
     local ok, first, surname = call(fn, unit)
     if not ok then return nil, false end
     if Compat.IsSecret(first) or Compat.IsSecret(surname) then return nil, true end
+    -- "Unknown" is what the game says before it has loaded a player's details.
+    if first == UNKNOWNOBJECT then return nil, false end
     if type(first) == "string" then learnSeparator(first) end
     return Names.Join(first, safeString(surname), separators), false
 end
@@ -204,6 +325,80 @@ function Compat.GetUnitGUID(unit)
     local ok, guid = call(UnitGUID, unit)
     if not ok then return nil, false end
     return safeString(guid)
+end
+
+local function safeNumber(v)
+    v = Safe(v)
+    if type(v) == "number" then return v end
+    return nil
+end
+
+function Compat.IsGroupUnit(unit)
+    if Compat.IsSecret(unit) or type(unit) ~= "string" then return false end
+    return unit:find("^party%d") ~= nil or unit:find("^raid%d") ~= nil
+end
+
+-- The unit tokens of everyone else in my group, and whether it's a raid.
+-- Returns nil when I'm not in a group.
+function Compat.GetGroupUnits()
+    local okRaid, inRaid = call(IsInRaid)
+    local okGroup, inGroup = call(IsInGroup)
+    inRaid = okRaid and Safe(inRaid) == true
+    inGroup = okGroup and Safe(inGroup) == true
+    if not inRaid and not inGroup then return nil end
+    local okCount, count = call(GetNumGroupMembers)
+    count = okCount and safeNumber(count) or 0
+    local units = {}
+    if inRaid then
+        for i = 1, count do units[#units + 1] = "raid" .. i end
+    else
+        for i = 1, count - 1 do units[#units + 1] = "party" .. i end
+    end
+    return units, inRaid
+end
+
+-- Everything we keep about another player unit:
+-- { guid, name, class, race, level, guild }; level and guild may be nil (out of range).
+-- Returns nil for myself, non-players and units that aren't there; nil, true when the
+-- game hid who they are.
+function Compat.GetUnitInfo(unit)
+    if not Compat.UnitExists(unit) then return nil end
+    local ok, isPlayer = call(UnitIsPlayer, unit)
+    if Compat.IsSecret(isPlayer) then return nil, true end
+    if not ok or not isPlayer then return nil end
+    local okMe, isMe = call(UnitIsUnit, unit, "player")
+    if Compat.IsSecret(isMe) then return nil, true end
+    if not okMe or isMe then return nil end
+
+    local guid, guidSecret = Compat.GetUnitGUID(unit)
+    if guidSecret then return nil, true end
+    if not guid or not guid:find("^Player%-") then return nil end
+    local name, nameSecret = Compat.GetFullName(unit)
+    if nameSecret then return nil, true end
+
+    local classFile = nth(2, UnitClass, unit)
+    local raceName = nth(1, UnitRace, unit)
+    local level = safeNumber(nth(1, UnitLevel, unit))
+    local guild = nth(1, GetGuildInfo, unit)
+    return {
+        guid = guid,
+        name = name,
+        class = (safeString(classFile)),
+        race = (safeString(raceName)),
+        level = (level and level > 0) and level or nil,
+        guild = (safeString(guild)),
+    }
+end
+
+-- Where I am: the instance name inside a dungeon or raid, otherwise the zone.
+function Compat.GetPlace()
+    local ok, name, instanceType = call(GetInstanceInfo)
+    if ok and safeString(instanceType) and instanceType ~= "none" then
+        local place = safeString(name)
+        if place then return place end
+    end
+    local okZone, zone = call(GetRealZoneText)
+    return okZone and (safeString(zone)) or nil
 end
 
 ---------------------------------------------------------------- recording restrictions

@@ -61,7 +61,7 @@ for line in assert(readFile(TOC)):gmatch("[^\r\n]+") do
         if not source then
             problems[#problems + 1] = TOC .. " lists " .. path .. ", which doesn't exist"
         else
-            for event in source:gmatch('%f[%w_]On%(%s*"([%w_]+)"') do
+            for event in source:gmatch('Compat%.On%(%s*"([%w_]+)"') do
                 if not events[event] then
                     problems[#problems + 1] = path .. " registers " .. event .. ", which isn't in " .. LIST
                 end

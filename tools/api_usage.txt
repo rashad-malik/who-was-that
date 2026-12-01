@@ -29,24 +29,55 @@ api GetUnitName
 api C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator
 api C_PlayerInfo.ShouldDisplaySurname
 
-# Units
+# Units and groups
 api UnitExists
 api UnitGUID
+api UnitIsPlayer
+api UnitIsUnit
+api UnitClass
+api UnitRace
+api UnitLevel
+api GetGuildInfo
+api IsInGroup
+api IsInRaid
+api GetNumGroupMembers
+
+# Places and time
+api GetInstanceInfo
+api GetRealZoneText
+api time
+api C_UI.Reload
 
 # Restrictions and battlegrounds
 api C_PvP.IsBattleground
 api C_RestrictedActions.IsAddOnRestrictionActive
+
+# UI
+api CreateFont
+api CreateDataProvider
+api C_ClassColor.GetClassColor
+api C_Texture.GetAtlasInfo
 
 # Events
 event ADDON_LOADED
 event PLAYER_ENTERING_WORLD
 event ZONE_CHANGED_NEW_AREA
 event ADDON_RESTRICTION_STATE_CHANGED
+event GROUP_ROSTER_UPDATE
+event UNIT_NAME_UPDATE
+event UNIT_LEVEL
 
 # UI globals
 ui DEFAULT_CHAT_FRAME.AddMessage
 ui SlashCmdList
 ui Enum.AddOnRestrictionType
+ui UNKNOWNOBJECT
+ui UIParent
+ui UISpecialFrames
+ui GameTooltip
+ui GameFontHighlight
+ui LOCALIZED_CLASS_NAMES_MALE
+ui ScrollBoxConstants.RetainScrollPosition
 
 # Optional UI parts used in later stages; listed now so /wwt check reports them
 ui Menu.ModifyMenu

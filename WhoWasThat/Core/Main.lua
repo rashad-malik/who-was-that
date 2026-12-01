@@ -1,10 +1,13 @@
 -- Start-up and the recording state. Loaded last, so every module is ready.
 local _, ns = ...
 
-local Compat, DB, Recording, L = ns.Compat, ns.DB, ns.Recording, ns.L
+local Compat, DB, Recording, Store, Signals, L = ns.Compat, ns.DB, ns.Recording, ns.Store, ns.Signals, ns.L
 
 local Main = {}
 ns.Main = Main
+
+-- Pruning waits until the login rush is over.
+Main.PRUNE_DELAY = 5
 
 local state = { newerData = false, inBattleground = false, restrictions = nil, secretSeen = false }
 local paused, reason, detail = false, nil, nil
@@ -12,7 +15,19 @@ local paused, reason, detail = false, nil, nil
 function Main.RefreshRecordingState()
     state.inBattleground = Compat.IsInBattleground()
     state.restrictions = Compat.GetRestrictions()
+    local wasPaused, oldReason = paused, reason
     paused, reason, detail = Recording.Evaluate(state)
+    if paused ~= wasPaused or reason ~= oldReason then
+        Signals.Fire("RecordingChanged", paused, reason, detail)
+    end
+end
+
+function Main.Prune()
+    local db = ns.db
+    if not db or state.newerData then return 0 end
+    local removed = Store.Prune(db, Compat.Now(), db.settings.keepDays)
+    if removed > 0 then Signals.Fire("DataChanged") end
+    return removed
 end
 
 function Main.GetRecordingState()
@@ -43,6 +58,7 @@ Compat.OnSavedDataReady(function(saved)
         Compat.Print("|cfffbbf24" .. L.CHAT_PREFIX .. "|r " .. L.DATA_FROM_NEWER_VERSION)
     end
     Main.RefreshRecordingState()
+    Compat.After(Main.PRUNE_DELAY, Main.Prune)
     return db
 end)
 

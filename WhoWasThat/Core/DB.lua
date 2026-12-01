@@ -13,12 +13,14 @@
 --       ls = 1764000000,     -- last seen
 --       st = true,           -- starred (absent when not)
 --       nt = "text",         -- note (absent when none)
+--       o  = { "Old Name" }, -- up to 3 earlier names, newest first (absent when none)
 --       s  = {               -- up to 5 sightings, newest first
 --         { t = time, s = "g"|"r"|"t"|"w", z = "The Deadmines", l = 26, g = "Red Tide", i = sessionId },
 --       },
 --     },
 --   },
 --   nextSession = 1,        -- next group session id
+--   session = { i = 7, t = time },  -- the group session in progress, if any
 --   settings = { keepDays = 30, logTargets = false, logWhispers = false, minimap = true },
 --   ui = {},                -- window position and size, minimap button angle
 -- }

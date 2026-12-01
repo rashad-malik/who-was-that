@@ -33,8 +33,27 @@ describe("Compat", function()
         end)
 
         it("learns the surname separator from the game", function()
-            Compat.NormalizeChatName("Sifinja-Gadeema")
-            assert.same({ "-" }, Compat.GetSurnameSeparators())
+            _G.C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator = function(n) return (n:gsub("~", "-")) end
+            assert.equals("Sifinja Gadeema", Compat.NormalizeChatName("Sifinja~Gadeema"))
+            assert.same({ "~" }, Compat.GetSurnameSeparators())
+        end)
+
+        it("gets class, race, level and guild for another player", function()
+            w.units.party1 = { first = "Brukzag", surname = "Ironhide", guid = "Player-1-B",
+                class = "WARRIOR", race = "Orc", level = 20, guild = "Red Tide" }
+            assert.same({ guid = "Player-1-B", name = "Brukzag Ironhide", class = "WARRIOR", race = "Orc",
+                level = 20, guild = "Red Tide" }, Compat.GetUnitInfo("party1"))
+        end)
+
+        it("doesn't mistake an error message for a detail", function()
+            w.units.party1 = { first = "Brukzag", guid = "Player-1-B" }
+            _G.UnitRace = function() error("boom") end
+            assert.is_nil(Compat.GetUnitInfo("party1").race)
+        end)
+
+        it("ignores non-player GUIDs", function()
+            w.units.party1 = { first = "Brukzag", guid = "Creature-0-1-2-3-4" }
+            assert.is_nil(Compat.GetUnitInfo("party1"))
         end)
     end)
 
@@ -105,6 +124,7 @@ describe("Compat", function()
         assert.same({
             { name = "Combat", active = false },
             { name = "Encounter", active = false },
+            { name = "Map", active = false },
             { name = "PvPMatch", active = true },
         }, list)
     end)

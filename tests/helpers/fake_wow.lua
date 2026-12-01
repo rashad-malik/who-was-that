@@ -1,8 +1,10 @@
--- A small stand-in for the game's API, enough for Compat.lua. install() puts it in _G,
--- uninstall() takes it out again.
+-- A small stand-in for the game's API. install() puts it in _G, uninstall() takes it out.
 --
 -- Secret values are opaque tables: joining one to a string or using it like a string
 -- errors, much as in the game, so a test fails if Compat touches one before checking.
+--
+-- Frames are permissive: methods the fake doesn't know do nothing, so the real UI code can
+-- be built and clicked through in tests.
 local Fake = {}
 
 local SECRET_MT = { __tostring = function() return "<secret>" end }
@@ -15,12 +17,83 @@ function Fake.isSecret(v)
     return getmetatable(v) == SECRET_MT
 end
 
+---------------------------------------------------------------- frames
+
+local function noop() end
+
+local Methods = {}
+-- Unknown CamelCase keys are game methods (do nothing); anything else is a plain missing
+-- field, as on a real frame, so our own fields like row.built start out nil.
+local ObjectMT = {
+    __index = function(_, key)
+        if Methods[key] then return Methods[key] end
+        if type(key) == "string" and key:find("^%u") then return noop end
+        return nil
+    end,
+}
+
+local function newObject(kind, name, parent)
+    return setmetatable({
+        kind = kind, name = name, parent = parent, scripts = {}, events = {},
+        shown = true, text = "", width = 400, height = 300, enabled = true,
+    }, ObjectMT)
+end
+Fake.newObject = newObject
+
+function Methods.SetScript(self, script, fn) self.scripts[script] = fn end
+function Methods.GetScript(self, script) return self.scripts[script] end
+function Methods.Show(self)
+    local was = self.shown
+    self.shown = true
+    if not was and self.scripts.OnShow then self.scripts.OnShow(self) end
+end
+function Methods.Hide(self)
+    local was = self.shown
+    self.shown = false
+    if was and self.scripts.OnHide then self.scripts.OnHide(self) end
+end
+function Methods.IsShown(self) return self.shown end
+function Methods.IsVisible(self) return self.shown end
+function Methods.SetShown(self, shown) if shown then self:Show() else self:Hide() end end
+function Methods.SetText(self, text) self.text = text end
+function Methods.GetText(self) return self.text end
+function Methods.GetStringWidth(self) return #(self.text or "") * 6 end
+function Methods.GetWidth(self) return self.width end
+function Methods.GetHeight(self) return self.height end
+function Methods.SetWidth(self, w) self.width = w end
+function Methods.SetHeight(self, h) self.height = h end
+function Methods.SetSize(self, w, h) self.width, self.height = w, h end
+function Methods.GetParent(self) return self.parent end
+function Methods.GetPoint() return "CENTER", nil, "CENTER", 10, -20 end
+function Methods.IsEnabled(self) return self.enabled end
+function Methods.Enable(self) self.enabled = true end
+function Methods.Disable(self) self.enabled = false end
+function Methods.CreateFontString(self) return newObject("FontString", nil, self) end
+function Methods.CreateTexture(self) return newObject("Texture", nil, self) end
+function Methods.CreateMaskTexture(self) return newObject("MaskTexture", nil, self) end
+function Methods.GetFont() return "Fonts\\FRIZQT__.TTF", 12, "" end
+function Methods.SetChecked(self, checked) self.checked = checked end
+function Methods.GetChecked(self) return self.checked end
+
+-- Simulate a click or other script on a fake frame.
+function Fake.run(frame, script, ...)
+    local fn = frame.scripts[script]
+    assert(fn, "no " .. script .. " script on this frame")
+    return fn(frame, ...)
+end
+
+---------------------------------------------------------------- the game
+
 function Fake.install()
     local w = {
         units = {
-            player = { first = "Sifinja", surname = "Gadeema", guid = "Player-1234-0ABC1234" },
+            player = { first = "Sifinja", surname = "Gadeema", guid = "Player-1234-0ABC1234",
+                class = "PRIEST", race = "Human", level = 30 },
         },
+        group = nil,          -- nil, "party" or "raid"
         now = 1764600000,
+        zone = "Elwynn Forest",
+        instance = nil,       -- e.g. { name = "The Deadmines", type = "party" }
         timers = {},
         frames = {},
         chat = {},
@@ -28,6 +101,8 @@ function Fake.install()
         invalidEvents = {},
         inBattleground = false,
         showSurname = true,
+        reloads = 0,
+        tooltip = nil,
     }
 
     local function unit(u) return w.units[u] end
@@ -35,19 +110,36 @@ function Fake.install()
         local x = unit(u)
         if x then return x.first, x.surname end
     end
+    local function groupSize()
+        local n = 1
+        for token in pairs(w.units) do
+            if token:find("^party") or token:find("^raid") then n = n + 1 end
+        end
+        if w.group == "raid" then n = n - 1 end   -- in a raid, "player" is one of the raidN units
+        return n
+    end
 
     local G = {}
     G.issecretvalue = Fake.isSecret
-    G.CreateFrame = function()
-        local frame = { events = {}, scripts = {} }
+    G.UIParent = newObject("Frame", "UIParent")
+    G.CreateFrame = function(kind, name, parent)
+        local frame = newObject(kind, name, parent)
         function frame:RegisterEvent(event)
             if w.invalidEvents[event] then error("unknown event " .. event) end
             self.events[event] = true
         end
-        function frame:SetScript(name, fn) self.scripts[name] = fn end
         w.frames[#w.frames + 1] = frame
+        if name then w.named = w.named or {}; w.named[name] = frame end
         return frame
     end
+    G.CreateFont = function(name) return newObject("Font", name) end
+    G.GameFontHighlight = newObject("Font", "GameFontHighlight")
+    G.UISpecialFrames = {}
+    G.GameTooltip = newObject("GameTooltip", "GameTooltip")
+    G.GameTooltip.lines = {}
+    function G.GameTooltip.ClearLines(self) self.lines = {} end
+    function G.GameTooltip.AddLine(self, text) self.lines[#self.lines + 1] = text end
+    function G.GameTooltip.AddDoubleLine(self, l, r) self.lines[#self.lines + 1] = l .. " | " .. r end
     G.C_Timer = { After = function(_, fn) w.timers[#w.timers + 1] = fn end }
     G.C_EventUtils = { IsEventValid = function(event) return not w.invalidEvents[event] end }
     G.C_AddOns = {
@@ -55,9 +147,20 @@ function Fake.install()
             if key == "Version" then return "1.0.0-test" end
         end,
     }
+    G.C_UI = { Reload = function() w.reloads = w.reloads + 1 end }
     G.GetBuildInfo = function() return "1.60.1", "70790", "Nov  3 2026", 16001 end
     G.GetServerTime = function() return w.now end
     G.date = os.date
+    G.time = os.time
+    G.UNKNOWNOBJECT = "Unknown"
+    G.LOCALIZED_CLASS_NAMES_MALE = { PRIEST = "Priest", ROGUE = "Rogue", WARRIOR = "Warrior", MAGE = "Mage" }
+    G.C_ClassColor = {
+        GetClassColor = function()
+            return { GetRGB = function() return 1, 1, 1 end }
+        end,
+    }
+    G.C_Texture = { GetAtlasInfo = function() return nil end }
+
     G.UnitName = unitName
     G.UnitFullName = unitName
     G.UnitNameUnmodified = unitName
@@ -65,11 +168,11 @@ function Fake.install()
         local x = unit(u)
         if not x then return nil end
         if Fake.isSecret(x.first) or Fake.isSecret(x.surname) then return Fake.secret() end
-        if showServer and x.surname then return x.first .. "-" .. x.surname end
+        if showServer and x.surname then return x.first .. " " .. x.surname end
         return x.first
     end
     G.C_NameUtil = {
-        ReplaceSurnameSeparatorWithLinkSeparator = function(name) return (name:gsub("%-", ":")) end,
+        ReplaceSurnameSeparatorWithLinkSeparator = function(name) return (name:gsub(" ", "-")) end,
     }
     G.C_PlayerInfo = { ShouldDisplaySurname = function() return w.showSurname end }
     G.UnitExists = function(u) return unit(u) ~= nil end
@@ -77,8 +180,43 @@ function Fake.install()
         local x = unit(u)
         return x and x.guid
     end
+    G.UnitIsPlayer = function(u)
+        local x = unit(u)
+        if not x then return false end
+        if x.isPlayer ~= nil then return x.isPlayer end
+        return true
+    end
+    G.UnitIsUnit = function(a, b)
+        local x, y = unit(a), unit(b)
+        return x ~= nil and x == y
+    end
+    G.UnitClass = function(u)
+        local x = unit(u)
+        if x then return G.LOCALIZED_CLASS_NAMES_MALE[x.class or ""], x.class, 1 end
+    end
+    G.UnitRace = function(u)
+        local x = unit(u)
+        if x then return x.race, x.race, 1 end
+    end
+    G.UnitLevel = function(u)
+        local x = unit(u)
+        return x and (x.level or 0) or 0
+    end
+    G.GetGuildInfo = function(u)
+        local x = unit(u)
+        if x and x.guild then return x.guild, "Member", 3 end
+    end
+    G.IsInGroup = function() return w.group ~= nil end
+    G.IsInRaid = function() return w.group == "raid" end
+    G.GetNumGroupMembers = function() return w.group and groupSize() or 0 end
+    G.GetInstanceInfo = function()
+        if w.instance then return w.instance.name, w.instance.type, 1 end
+        return "Eastern Kingdoms", "none", 0
+    end
+    G.GetRealZoneText = function() return w.zone end
+
     G.C_PvP = { IsBattleground = function() return w.inBattleground end }
-    G.Enum = { AddOnRestrictionType = { Combat = 0, Encounter = 1, PvPMatch = 3 } }
+    G.Enum = { AddOnRestrictionType = { Combat = 0, Encounter = 1, PvPMatch = 3, Map = 4 } }
     G.C_RestrictedActions = {
         IsAddOnRestrictionActive = function(t) return w.restricted[t] == true end,
     }
@@ -99,14 +237,33 @@ function Fake.install()
         end
     end
 
+    -- Run every queued timer, including ones queued while running (up to a limit).
     function w.runTimers()
-        local due = w.timers
-        w.timers = {}
-        for _, fn in ipairs(due) do fn() end
+        for _ = 1, 10 do
+            local due = w.timers
+            if #due == 0 then return end
+            w.timers = {}
+            for _, fn in ipairs(due) do fn() end
+        end
     end
 
     function w.slash(msg)
         _G.SlashCmdList.WHOWASTHAT(msg)
+    end
+
+    -- Put players in my party ("party") or raid ("raid"). members: list of unit tables.
+    function w.setGroup(kind, members)
+        for token in pairs(w.units) do
+            if token ~= "player" and (token:find("^party") or token:find("^raid")) then w.units[token] = nil end
+        end
+        w.group = kind
+        if not kind then return end
+        if kind == "raid" then
+            w.units.raid1 = w.units.player
+            for i, m in ipairs(members) do w.units["raid" .. (i + 1)] = m end
+        else
+            for i, m in ipairs(members) do w.units["party" .. i] = m end
+        end
     end
 
     function w.uninstall()
@@ -116,6 +273,14 @@ function Fake.install()
     end
 
     return w
+end
+
+-- A ready-made group member.
+function Fake.member(first, surname, guidSuffix, extra)
+    local m = { first = first, surname = surname, guid = "Player-1234-" .. guidSuffix,
+        class = "ROGUE", race = "Orc", level = 26, guild = "Red Tide" }
+    for k, v in pairs(extra or {}) do m[k] = v end
+    return m
 end
 
 return Fake
