@@ -13,6 +13,7 @@ Core\ApiUsage.lua
 Core\Signals.lua
 Core\DB.lua
 Core\Store.lua
+Core\Session.lua
 Core\Format.lua
 Core\ListModel.lua
 Core\Selection.lua

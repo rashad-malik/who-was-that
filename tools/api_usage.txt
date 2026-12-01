@@ -41,6 +41,7 @@ api GetGuildInfo
 api IsInGroup
 api IsInRaid
 api GetNumGroupMembers
+api GetPlayerInfoByGUID
 
 # Places and time
 api GetInstanceInfo
@@ -70,6 +71,8 @@ event ADDON_RESTRICTION_STATE_CHANGED
 event GROUP_ROSTER_UPDATE
 event UNIT_NAME_UPDATE
 event UNIT_LEVEL
+event PLAYER_TARGET_CHANGED
+event CHAT_MSG_WHISPER
 
 # UI globals
 ui DEFAULT_CHAT_FRAME.AddMessage

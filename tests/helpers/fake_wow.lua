@@ -222,6 +222,13 @@ function Fake.install()
         local x = unit(u)
         if x and x.guild then return x.guild, "Member", 3 end
     end
+    -- Players the game knows by GUID (whisperers): guid -> unit-like table.
+    w.byGuid = {}
+    G.GetPlayerInfoByGUID = function(guid)
+        local x = w.byGuid[guid]
+        if not x then return nil end
+        return G.LOCALIZED_CLASS_NAMES_MALE[x.class or ""], x.class, x.race, x.race, 2, x.first, x.surname, x.level or 0
+    end
     G.IsInGroup = function() return w.group ~= nil end
     G.IsInRaid = function() return w.group == "raid" end
     G.GetNumGroupMembers = function() return w.group and groupSize() or 0 end
@@ -266,6 +273,11 @@ function Fake.install()
             w.timers = {}
             for _, fn in ipairs(due) do fn() end
         end
+    end
+
+    -- A whisper from a player, as the game sends it (sender "First-Last", GUID 12th).
+    function w.whisper(sender, guid, text)
+        w.fire("CHAT_MSG_WHISPER", text or "hi", sender, "Common", "", sender, "", 0, 0, "", 7, 123, guid, 0)
     end
 
     function w.slash(msg)

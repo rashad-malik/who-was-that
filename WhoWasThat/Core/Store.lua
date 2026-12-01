@@ -145,9 +145,23 @@ function Store.Utf8Truncate(s, n)
     return s
 end
 
+local function deepCopy(value)
+    if type(value) ~= "table" then return value end
+    local copy = {}
+    for k, v in pairs(value) do copy[k] = deepCopy(v) end
+    return copy
+end
+
 -- Starred players are kept forever. Returns the record, or nil for an unknown GUID.
-function Store.Star(db, guid, now)
+-- from: a record to copy in first if the player isn't saved yet (someone only on the
+-- This session list).
+function Store.Star(db, guid, now, from)
     local p = db.players[guid]
+    if not p and type(from) == "table" and from.n then
+        p = deepCopy(from)
+        p.st, p.sa, p.nt = nil, nil, nil
+        db.players[guid] = p
+    end
     if not p then return nil end
     p.st = true
     p.sa = p.sa or now

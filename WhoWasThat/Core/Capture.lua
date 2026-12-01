@@ -64,6 +64,47 @@ function Capture.GetSessionId()
     return sessionId
 end
 
+---------------------------------------------------------------- targets and whispers
+-- These go on the This session list (memory only), and into the saved log as well when
+-- the matching setting is on.
+
+local function recordMet(info, source, alsoLog)
+    local now = Compat.Now()
+    local sighting = { s = source, z = Compat.GetPlace() }
+    ns.Session.Record(info.guid, info, sighting, now)
+    if alsoLog then Store.Record(ns.db, info.guid, info, sighting, now) end
+    Signals.Fire("DataChanged")
+end
+
+function Capture.Target()
+    local db = ns.db
+    if not db or not ns.Main.IsRecording() then return end
+    local info, secret = Compat.GetUnitInfo("target")
+    if secret then
+        ns.Main.NoteSecret()
+        return
+    end
+    if info then recordMet(info, Store.TARGET, db.settings.logTargets) end
+end
+
+-- A hidden whisper sender is skipped on its own: the game's "Chat" limit can hide
+-- senders without hiding anyone else, so it doesn't pause recording.
+function Capture.Whisper(chatName, guid)
+    local db = ns.db
+    if not db or not ns.Main.IsRecording() then return end
+    local info = Compat.GetWhisperSender(chatName, guid)
+    if not info or info.guid == Compat.GetUnitGUID("player") then return end
+    recordMet(info, Store.WHISPER, db.settings.logWhispers)
+end
+
+Compat.On("PLAYER_TARGET_CHANGED", Capture.Target)
+-- Arguments: text, playerName, languageName, channelName, playerName2, specialFlags,
+-- zoneChannelID, channelIndex, channelBaseName, languageID, lineID, guid, ...
+-- Battle.net whispers arrive as a different event, so they never get here.
+Compat.On("CHAT_MSG_WHISPER", function(_, playerName, _, _, _, _, _, _, _, _, _, guid)
+    Capture.Whisper(playerName, guid)
+end)
+
 Compat.On("GROUP_ROSTER_UPDATE", function() Capture.QueueScan("roster") end)
 Compat.On("PLAYER_ENTERING_WORLD", function() Capture.QueueScan("zone") end)
 Compat.On("ZONE_CHANGED_NEW_AREA", function() Capture.QueueScan("zone") end)

@@ -53,6 +53,7 @@ end
 Compat.OnSavedDataReady(function(saved)
     local db, status = DB.Load(saved)
     ns.db = db
+    ns.Session.Start(Compat.Now())
     state.newerData = status == "newer"
     if state.newerData then
         Compat.Print("|cfffbbf24" .. L.CHAT_PREFIX .. "|r " .. L.DATA_FROM_NEWER_VERSION)

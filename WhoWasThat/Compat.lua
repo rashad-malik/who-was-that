@@ -399,6 +399,42 @@ function Compat.GetUnitInfo(unit)
     }
 end
 
+-- Who sent a whisper, from the CHAT_MSG_WHISPER sender name and GUID (its 12th value).
+-- Same shape as GetUnitInfo, without guild (the game doesn't say). Returns nil for
+-- anything that isn't a player; nil, true when the game hid who it was.
+function Compat.GetWhisperSender(chatName, guid)
+    local id, guidSecret = safeString(guid)
+    if guidSecret then return nil, true end
+    if not id or not id:find("^Player%-") then return nil end
+    local fromChat, chatSecret = Compat.NormalizeChatName(chatName)
+    if chatSecret then return nil, true end
+
+    local candidates = { fromChat }
+    local info = { guid = id }
+    -- localizedClass, englishClass, localizedRace, englishRace, sex, name, realmName, level
+    local r = { call(GetPlayerInfoByGUID, id) }
+    if r[1] then
+        for i = 2, 9 do
+            if Compat.IsSecret(r[i]) then return nil, true end
+        end
+        info.class = safeString(r[3])
+        info.race = safeString(r[4])
+        local level = safeNumber(r[9])
+        info.level = (level and level > 0) and level or nil
+        if r[7] ~= UNKNOWNOBJECT then
+            -- As with units, the surname comes back where a realm would be.
+            candidates[#candidates + 1] = Names.Join(safeString(r[7]), safeString(r[8]), separators)
+        end
+    end
+    local names = {}
+    for i = 1, 2 do
+        if candidates[i] then names[#names + 1] = candidates[i] end
+    end
+    info.name = Names.Best(names)
+    if not info.name then return nil end
+    return info
+end
+
 -- Where I am: the instance name inside a dungeon or raid, otherwise the zone.
 function Compat.GetPlace()
     local ok, name, instanceType = call(GetInstanceInfo)
