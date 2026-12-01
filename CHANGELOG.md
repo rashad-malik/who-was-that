@@ -7,6 +7,8 @@
 - Remembers earlier names when a player renames.
 - The main window (`/wwt`) with the Log: newest first, split into days, with filters.
   Hover a player for full details and their GUID.
+- The This session tab: players you target or who whisper you since login, kept in
+  memory only. Two settings can also keep them in the log (both off by default).
 - Tick players to select them: click a row, Shift+click for a range, "Select all" for
   everyone in view, or "Select their group" on a grouped player.
 - Copy players for a report, one per line as `Full Name Player-xxxx-xxxxxxxx`: the

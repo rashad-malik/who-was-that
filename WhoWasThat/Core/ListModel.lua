@@ -38,6 +38,25 @@ function ListModel.BuildStarred(players)
     return items, #items
 end
 
+-- The This session tab: newest first, no day headings. Each row shows the session
+-- record (how we met this session) with the star and note from the saved one, if any.
+function ListModel.BuildSession(session, saved)
+    local items = {}
+    for guid, sp in pairs(session) do
+        local view = {}
+        for k, v in pairs(sp) do view[k] = v end
+        local kept = saved[guid]
+        view.st, view.sa, view.nt = kept and kept.st, kept and kept.sa, kept and kept.nt
+        items[#items + 1] = { guid = guid, p = view }
+    end
+    table.sort(items, function(a, b)
+        local ta, tb = a.p.ls or 0, b.p.ls or 0
+        if ta ~= tb then return ta > tb end
+        return (a.p.n or "") < (b.p.n or "")
+    end)
+    return items, #items
+end
+
 function ListModel.CountStarred(players)
     local n = 0
     for _, p in pairs(players) do

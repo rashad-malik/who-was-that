@@ -25,7 +25,8 @@ end
 
 function Stars.Star(guid)
     local d = db()
-    local p = d and Store.Star(d, guid, Compat.Now())
+    -- Someone only on the This session list is copied into the saved log first.
+    local p = d and Store.Star(d, guid, Compat.Now(), ns.Session.Get(guid))
     if not p then return end
     changed()
     ns.NoteBox.Show(p.n or L.UNKNOWN, p.nt, function(text)
@@ -59,7 +60,10 @@ function Stars.Unstar(guid)
 end
 
 function Stars.Toggle(guid)
-    local p = db() and db().players[guid]
-    if not p then return end
-    if p.st then Stars.Unstar(guid) else Stars.Star(guid) end
+    local saved = db() and db().players[guid]
+    if saved and saved.st then
+        Stars.Unstar(guid)
+    elseif saved or ns.Session.Get(guid) then
+        Stars.Star(guid)
+    end
 end

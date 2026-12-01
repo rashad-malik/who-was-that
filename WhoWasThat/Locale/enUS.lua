@@ -41,6 +41,14 @@ L.COPIED = "Copied"
 L.SAVE_NOW = "Save now"
 L.SAVE_NOW_TIP = "Reloads your interface so the game writes your data to disk now. WoW only saves addon data when you log out or reload, so if the game crashes, anything recorded since then is lost."
 
+-- This session
+L.TAB_SESSION = "This session %s"
+L.SESSION_INTRO = "Since login, %s ago. Cleared when you log out or reload. Star anyone you want to keep."
+L.EMPTY_SESSION = "Nobody yet. Players you target or who whisper you show up here until you log out."
+L.LESS_THAN_A_MINUTE = "less than a minute"
+L.MINUTES = "%dm"
+L.HOURS_MINUTES = "%dh %dm"
+
 -- Stars and notes
 L.TAB_STARRED = "Starred %s"
 L.NOTE_PROMPT = "Why are you keeping them? (optional)"

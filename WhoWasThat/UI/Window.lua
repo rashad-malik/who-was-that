@@ -72,6 +72,12 @@ local function players()
     return db and db.players or {}
 end
 
+-- Any player by GUID: saved, or only on the This session list. Used for copying and for
+-- keeping ticks valid across tabs.
+local lookup = setmetatable({}, {
+    __index = function(_, guid) return players()[guid] or ns.Session.Get(guid) end,
+})
+
 Window.FOOTER_PAD = 14
 Window.FOOTER_GAP = 10
 
@@ -135,6 +141,8 @@ function Window.Refresh()
     local items, count
     if tab == "starred" then
         items, count = ListModel.BuildStarred(all)
+    elseif tab == "session" then
+        items, count = ListModel.BuildSession(ns.Session.Players(), all)
     else
         items, count = ListModel.Build(all, filter, dayLabeller())
     end
@@ -144,13 +152,14 @@ function Window.Refresh()
     end
     -- Forget ticks on players that have since been removed.
     for _, guid in ipairs(selection:List()) do
-        if not all[guid] then selection:Set(guid, false) end
+        if not lookup[guid] then selection:Set(guid, false) end
     end
     frame.list:SetData(items)
 
     local total = 0
     for _ in pairs(all) do total = total + 1 end
     frame.tabs.log:SetLabel(L.TAB_LOG:format(Format.Thousands(total)))
+    frame.tabs.session:SetLabel(L.TAB_SESSION:format(Format.Thousands(ns.Session.Count())))
     frame.tabs.starred:SetLabel(L.TAB_STARRED:format(Format.Thousands(ListModel.CountStarred(all))))
     for key, button in pairs(frame.tabs) do button:SetActive(key == tab) end
     for key, chip in pairs(frame.chips) do chip:SetActive(key == filter) end
@@ -159,6 +168,8 @@ function Window.Refresh()
         local empty = L.EMPTY_FILTER
         if tab == "starred" then
             empty = L.EMPTY_STARRED
+        elseif tab == "session" then
+            empty = L.EMPTY_SESSION
         elseif filter == "all" then
             empty = L.EMPTY_LOG
         end
@@ -171,7 +182,7 @@ function Window.Refresh()
 end
 
 function Window.CopyPlayers(guids)
-    local text, n = ns.CopyFormat.Build(players(), guids)
+    local text, n = ns.CopyFormat.Build(lookup, guids)
     if n == 0 then return end
     ns.CopyBox.Show(text, n == 1 and L.COPY_ONE or L.COPY_MANY:format(Format.Thousands(n)))
 end
@@ -204,7 +215,7 @@ local function setFilter(key)
     Window.Refresh()
 end
 
-Window.TABS = { "log", "starred" }
+Window.TABS = { "log", "session", "starred" }
 
 function Window.CurrentTab()
     local tab = ui().tab
@@ -305,15 +316,24 @@ Window.CHIP_GAP = 6
 Window.CHIP_LINE = 28
 Window.SIDE_PAD = 12
 
--- Place the chips left to right, starting a new line when the next one won't fit, and
--- size their row to match. Runs whenever the window is resized.
+-- The row under the tabs: filter chips on the Log, a short explanation on This session,
+-- nothing on Starred. Chips go left to right, starting a new line when the next one won't
+-- fit. Runs whenever the window is resized or the tab changes.
 function Window.LayoutChips(f)
     local row = f.chipRow
-    -- Filters only apply to the Log.
-    local onLog = Window.CurrentTab() == "log"
-    row:SetShown(onLog)
-    if not onLog then
+    local tab = Window.CurrentTab()
+    row:SetShown(tab ~= "starred")
+    for _, chip in pairs(f.chips) do chip:SetShown(tab == "log") end
+    f.sessionIntro:SetShown(tab == "session")
+    if tab == "starred" then
         row:SetHeight(1)
+        return
+    end
+    if tab == "session" then
+        local started = ns.Session.StartedAt() or Compat.Now()
+        f.sessionIntro:SetWidth(f:GetWidth() - Window.SIDE_PAD * 2)
+        f.sessionIntro:SetText(L.SESSION_INTRO:format(Format.Duration(L, Compat.Now() - started)))
+        row:SetHeight(math.max(f.sessionIntro:GetStringHeight() or 0, 14) + 4)
         return
     end
     local right = f:GetWidth() - Window.SIDE_PAD
@@ -340,6 +360,9 @@ local function buildChips(f, above)
     for _, key in ipairs(ListModel.FILTERS) do
         f.chips[key] = Theme.Chip(row, L[FILTER_LABELS[key]], function() setFilter(key) end)
     end
+    f.sessionIntro = Theme.Text(row, "small", C.muted)
+    f.sessionIntro:SetPoint("TOPLEFT", Window.SIDE_PAD, 0)
+    f.sessionIntro:SetWordWrap(true)
     Window.LayoutChips(f)
     return row
 end

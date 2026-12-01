@@ -74,11 +74,12 @@ The addon ships a single `WhoWasThat_Camelot.toc` ("Camelot" is Forever's game t
 | `Core/Names.lua` | Turns the game's name spellings into "First Last". |
 | `Core/Signals.lua` | Tiny message bus between the core and the UI. |
 | `Core/DB.lua` | Saved data shape, defaults and migrations. |
-| `Core/Store.lua` | Recording players, sightings, group sessions, pruning. |
+| `Core/Store.lua` | Recording players, sightings, group sessions, stars, notes, pruning. |
+| `Core/Session.lua` | The This session list (targets and whispers), memory only. |
 | `Core/Format.lua` | Text for the UI: days, times, "Rogue 26 · <Guild>". |
 | `Core/ListModel.lua` | What the Log shows: filter, order, day headings. |
 | `Core/Recording.lua` | Whether we're recording or paused, and why. |
-| `Core/Capture.lua` | Scans the group on roster and zone changes. |
+| `Core/Capture.lua` | Scans the group; records targets and whisperers. |
 | `Core/Diagnostics.lua` | `/wwt check`. |
 | `UI/Theme.lua` | Colours, fonts, flat buttons, chips, stars, dialogs. |
 | `UI/Tips.lua` | Our tooltip: rest delay, swap in place, fade. Timings at the top. |

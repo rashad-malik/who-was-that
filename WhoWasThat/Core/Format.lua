@@ -35,6 +35,14 @@ function Format.DayLabel(L, formatTime, makeTime, t, now)
     return (formatTime("%a %d %b", t):gsub(" 0", " "))
 end
 
+-- "less than a minute", "25m", "1h 20m".
+function Format.Duration(L, seconds)
+    local minutes = math.floor((seconds or 0) / 60)
+    if minutes < 1 then return L.LESS_THAN_A_MINUTE end
+    if minutes < 60 then return L.MINUTES:format(minutes) end
+    return L.HOURS_MINUTES:format(math.floor(minutes / 60), minutes % 60)
+end
+
 function Format.Clock(formatTime, t)
     return formatTime("%H:%M", t)
 end

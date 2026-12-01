@@ -31,6 +31,13 @@ describe("Format", function()
         end)
     end)
 
+    it("describes how long ago", function()
+        assert.equals("less than a minute", Format.Duration(L, 59))
+        assert.equals("25m", Format.Duration(L, 25 * 60 + 30))
+        assert.equals("1h 20m", Format.Duration(L, 80 * 60))
+        assert.equals("3h 0m", Format.Duration(L, 3 * 3600))
+    end)
+
     it("describes class, level and guild", function()
         assert.equals("Rogue 26 \194\183 <Red Tide>", Format.Details(L, "Rogue", { l = 26, g = "Red Tide" }))
         assert.equals("Rogue \194\183 no guild", Format.Details(L, "Rogue", {}))
