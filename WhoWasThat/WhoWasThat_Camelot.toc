@@ -2,6 +2,7 @@
 ## Title: Who Was That
 ## Notes: Remembers the players you group with, by name and GUID, so you can find them later, even if they rename.
 ## Author: rashad-malik
+## X-Curse-Project-ID: 1845458
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\Ability_Rogue_Disguise
 ## SavedVariables: WhoWasThatDB
