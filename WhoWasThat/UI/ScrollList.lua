@@ -101,6 +101,10 @@ function ScrollList.CreateFallback(parent, extentOf, initRow)
         setScroll(list.scroll)
     end
 
+    function list.Redraw()
+        layout()
+    end
+
     box:SetScript("OnMouseWheel", function(_, delta) setScroll(list.scroll - delta * ScrollList.WHEEL_STEP) end)
     bar:SetScript("OnValueChanged", function(_, value)
         if math.abs(value - list.scroll) >= 1 then

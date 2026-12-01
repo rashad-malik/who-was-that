@@ -53,6 +53,10 @@ api C_PvP.IsBattleground
 api C_RestrictedActions.IsAddOnRestrictionActive
 
 # UI
+api IsShiftKeyDown
+api IsControlKeyDown
+api IsMetaKeyDown
+api IsMacClient
 api CreateFont
 api CreateDataProvider
 api C_ClassColor.GetClassColor

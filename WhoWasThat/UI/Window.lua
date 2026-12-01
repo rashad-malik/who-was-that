@@ -63,6 +63,40 @@ local function dayLabeller()
     end
 end
 
+local selection = ns.Selection.New()
+Window.selection = selection
+local view = {}        -- GUIDs in the order the list shows them
+
+local function players()
+    local db = ns.db
+    return db and db.players or {}
+end
+
+-- Footer: "4 players · Select all" or "2 selected · Select all · Clear", and the copy button.
+function Window.UpdateFooter()
+    local f = frame
+    local selected = selection:Count()
+    if selected > 0 then
+        f.count:SetText(L.SELECTED:format(Format.Thousands(selected)))
+        f.copyButton:SetLabel(selected == 1 and L.COPY_ONE or L.COPY_MANY:format(Format.Thousands(selected)))
+        f.copyButton:Show()
+    else
+        f.count:SetText(L.PLAYERS_SHOWN:format(Format.Thousands(#view)))
+        f.copyButton:Hide()
+    end
+    f.selectAll:SetShown(#view > 0 and not selection:AllSelected(view))
+    f.clear:SetShown(selected > 0)
+    f.selectAll:ClearAllPoints()
+    f.selectAll:SetPoint("LEFT", f.count, "RIGHT", 10, 0)
+    f.clear:ClearAllPoints()
+    f.clear:SetPoint("LEFT", f.selectAll:IsShown() and f.selectAll or f.count, "RIGHT", 10, 0)
+end
+
+local function selectionChanged()
+    frame.list:Redraw()
+    Window.UpdateFooter()
+end
+
 function Window.Refresh()
     refreshQueued = false
     if not frame or not frame:IsShown() then
@@ -70,24 +104,50 @@ function Window.Refresh()
         return
     end
     dirty = false
-    local db = ns.db
-    local players = db and db.players or {}
+    local all = players()
     local filter = ui().filter or "all"
-    local items, count = ListModel.Build(players, filter, dayLabeller())
+    local items, count = ListModel.Build(all, filter, dayLabeller())
+    view = {}
+    for _, item in ipairs(items) do
+        if item.guid then view[#view + 1] = item.guid end
+    end
+    -- Forget ticks on players that have since been removed.
+    for _, guid in ipairs(selection:List()) do
+        if not all[guid] then selection:Set(guid, false) end
+    end
     frame.list:SetData(items)
 
     local total = 0
-    for _ in pairs(players) do total = total + 1 end
+    for _ in pairs(all) do total = total + 1 end
     frame.logTab.label:SetText(L.TAB_LOG:format(Format.Thousands(total)))
     for key, chip in pairs(frame.chips) do chip:SetActive(key == filter) end
-    frame.count:SetText(L.PLAYERS_SHOWN:format(Format.Thousands(count)))
     if count == 0 then
         frame.empty:SetText(filter == "all" and L.EMPTY_LOG or L.EMPTY_FILTER)
         frame.empty:Show()
     else
         frame.empty:Hide()
     end
+    Window.UpdateFooter()
 end
+
+function Window.CopyPlayers(guids)
+    local text, n = ns.CopyFormat.Build(players(), guids)
+    if n == 0 then return end
+    ns.CopyBox.Show(text, n == 1 and L.COPY_ONE or L.COPY_MANY:format(Format.Thousands(n)))
+end
+
+Rows.context = {
+    isSelected = function(guid) return selection:Has(guid) end,
+    onClick = function(item)
+        selection:Click(item.guid, view, Compat.IsShiftKeyDown())
+        selectionChanged()
+    end,
+    onCopy = function(item) Window.CopyPlayers({ item.guid }) end,
+    onSelectGroup = function(item)
+        selection:SelectSession(players(), ns.Selection.LatestSession(item.p))
+        selectionChanged()
+    end,
+}
 
 function Window.QueueRefresh()
     if not frame or not frame:IsShown() then
@@ -216,6 +276,21 @@ local function buildFooter(f)
     })
     save:SetPoint("RIGHT", -24, 0)
     f.saveButton = save
+
+    f.selectAll = Theme.Link(footer, L.SELECT_ALL, function()
+        selection:SelectAll(view)
+        selectionChanged()
+    end)
+    f.selectAll.tooltip = { { text = L.SELECT_ALL_TIP } }
+    f.clear = Theme.Link(footer, L.CLEAR, function()
+        selection:Clear()
+        selectionChanged()
+    end)
+
+    f.copyButton = Theme.Button(footer, L.COPY_ONE, function() Window.CopyPlayers(selection:List()) end)
+    f.copyButton:SetBackdropBorderColor(unpack(C.accent))
+    f.copyButton:SetPoint("RIGHT", save, "LEFT", -8, 0)
+    f.copyButton:Hide()
 
     local grip = Compat.CreateFrame("Button", nil, f)
     grip:SetSize(14, 14)

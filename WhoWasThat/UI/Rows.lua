@@ -50,8 +50,48 @@ function Rows.TooltipLines(guid, p)
     return lines
 end
 
+-- What rows do when clicked. The list that owns them sets this:
+--   isSelected(guid) -> bool
+--   onClick(item)             tick or untick (Shift for a range)
+--   onCopy(item)              copy just this player
+--   onSelectGroup(item)       tick everyone from their group session
+Rows.context = {
+    isSelected = function() return false end,
+    onClick = function() end,
+    onCopy = function() end,
+    onSelectGroup = function() end,
+}
+
+local TEXT_LEFT = Rows.PAD + 36   -- after the checkbox and the dot
+
+-- Hover actions sit over the right end of the row; the text makes room for them.
+local function setHover(row, on)
+    local item = row.item
+    on = on and item and not item.header
+    row.hover:SetShown(on and true or false)
+    row.actions:SetShown(on and true or false)
+    row.groupLink:SetShown((on and Rows.CanSelectGroup(item)) and true or false)
+    local edge, point = row, "RIGHT"
+    if on then edge, point = row.actions, "LEFT" end
+    row.details:SetPoint("RIGHT", edge, point, -Rows.PAD, 0)
+    row.line2:SetPoint("RIGHT", edge, point, -Rows.PAD, 0)
+end
+
+-- The mouse can move from the row onto its own buttons; only leave when it's gone.
+local function onLeave(row)
+    if row:IsMouseOver() then return end
+    setHover(row, false)
+    Compat.HideTooltip()
+end
+
+function Rows.CanSelectGroup(item)
+    return item and item.p and ns.Selection.LatestSession(item.p) ~= nil
+end
+
 local function build(row)
     row.built = true
+    row.selectedBg = Theme.Fill(row, C.selected, "BACKGROUND")
+    row.selectedBg:SetAllPoints()
     row.hover = Theme.Fill(row, C.hover, "BACKGROUND")
     row.hover:SetAllPoints()
     row.hover:Hide()
@@ -65,50 +105,71 @@ local function build(row)
     row.rule:SetPoint("RIGHT", -Rows.PAD, 0)
 
     -- Player parts
+    row.check = Theme.Checkbox(row)
+    row.check:SetPoint("LEFT", Rows.PAD, 0)
     row.dot = Theme.Dot(row, 8)
-    row.dot:SetPoint("LEFT", Rows.PAD, 0)
+    row.dot:SetPoint("LEFT", Rows.PAD + 22, 0)
     row.name = Theme.Text(row, "body", C.text)
-    row.name:SetPoint("TOPLEFT", Rows.PAD + 16, -5)
+    row.name:SetPoint("TOPLEFT", TEXT_LEFT, -5)
     row.details = Theme.Text(row, "small", C.muted)
     row.details:SetPoint("LEFT", row.name, "RIGHT", 8, 0)
-    row.details:SetPoint("RIGHT", row, "RIGHT", -Rows.PAD, 0)
     row.line2 = Theme.Text(row, "small", C.faint)
-    row.line2:SetPoint("TOPLEFT", Rows.PAD + 16, -21)
-    row.line2:SetPoint("RIGHT", row, "RIGHT", -Rows.PAD, 0)
+    row.line2:SetPoint("TOPLEFT", TEXT_LEFT, -21)
 
+    -- Hover actions
+    row.actions = Compat.CreateFrame("Frame", nil, row)
+    row.actions:SetPoint("RIGHT", -Rows.PAD, 0)
+    row.actions:SetSize(150, 20)
+    row.copyButton = Theme.Link(row.actions, L.COPY, function() Rows.context.onCopy(row.item) end)
+    row.copyButton.tooltip = { { text = L.COPY_THIS_PLAYER } }
+    row.copyButton:SetPoint("RIGHT")
+    row.groupLink = Theme.Link(row.actions, L.SELECT_THEIR_GROUP, function() Rows.context.onSelectGroup(row.item) end)
+    row.groupLink:SetPoint("RIGHT", row.copyButton, "LEFT", -10, 0)
+    for _, child in ipairs({ row.copyButton, row.groupLink }) do
+        child:HookScript("OnLeave", function() onLeave(row) end)
+    end
+    setHover(row, false)
+
+    row:RegisterForClicks("LeftButtonUp")
+    row:SetScript("OnClick", function(self)
+        if self.item and not self.item.header then Rows.context.onClick(self.item) end
+    end)
     row:SetScript("OnEnter", function(self)
         local item = self.item
         if not item or item.header then return end
-        self.hover:Show()
+        setHover(self, true)
         Compat.ShowTooltip(self, Rows.TooltipLines(item.guid, item.p))
     end)
-    row:SetScript("OnLeave", function(self)
-        self.hover:Hide()
-        Compat.HideTooltip()
-    end)
+    row:SetScript("OnLeave", onLeave)
 end
 
 local function showParts(row, isHeader)
     local header = { row.heading, row.rule }
-    local player = { row.dot, row.name, row.details, row.line2 }
-    for _, part in ipairs(header) do if isHeader then part:Show() else part:Hide() end end
-    for _, part in ipairs(player) do if isHeader then part:Hide() else part:Show() end end
+    local player = { row.check, row.dot, row.name, row.details, row.line2 }
+    for _, part in ipairs(header) do part:SetShown(isHeader) end
+    for _, part in ipairs(player) do part:SetShown(not isHeader) end
 end
 
 function Rows.Init(row, item)
     if not row.built then build(row) end
     row.item = item
-    row.hover:Hide()
+    setHover(row, false)
     if item.header then
         showParts(row, true)
+        row.selectedBg:Hide()
         row.heading:SetText(item.header)
         return
     end
     showParts(row, false)
     local p = item.p
+    local selected = Rows.context.isSelected(item.guid)
+    row.check:SetChecked(selected)
+    row.selectedBg:SetShown(selected)
     row.dot:SetVertexColor(Compat.ClassColor(p.c))
     row.name:SetText(p.n or L.UNKNOWN)
     row.details:SetText(Format.Details(L, Compat.ClassName(p.c), p))
     local s = p.s and p.s[1]
     row.line2:SetText(s and Format.Sighting(L, Compat.FormatTime, s) or "")
+    -- Redrawn under the mouse (after a click): keep the hover actions up.
+    if row:IsMouseOver() then setHover(row, true) end
 end

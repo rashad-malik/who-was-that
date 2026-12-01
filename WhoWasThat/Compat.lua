@@ -161,6 +161,16 @@ end
 -- Methods on frames we created (SetPoint, SetText...) are called directly by the UI files;
 -- everything global goes through here.
 
+local function keyDown(fn)
+    local ok, down = call(fn)
+    return ok and Safe(down) == true
+end
+
+function Compat.IsShiftKeyDown() return keyDown(IsShiftKeyDown) end
+function Compat.IsControlKeyDown() return keyDown(IsControlKeyDown) end
+function Compat.IsMetaKeyDown() return keyDown(IsMetaKeyDown) end
+function Compat.IsMac() return keyDown(IsMacClient) end
+
 function Compat.CreateFrame(kind, name, parent, template)
     return CreateFrame(kind, name, parent or UIParent, template)
 end
@@ -252,6 +262,12 @@ function Compat.CreateScrollBoxList(parent, extentOf, initRow)
     local retain = ScrollBoxConstants and ScrollBoxConstants.RetainScrollPosition
     function list.SetData(_, items)
         list.box:SetDataProvider(CreateDataProvider(items), retain)
+    end
+    -- Re-run initRow on the rows on screen (e.g. after a selection change).
+    function list.Redraw()
+        if list.box.ForEachFrame then
+            list.box:ForEachFrame(function(row, item) initRow(row, item) end)
+        end
     end
     return list
 end

@@ -134,6 +134,54 @@ function Theme.IconButton(parent, size, atlas, file, onClick, tooltip)
     return b
 end
 
+-- A text-only button in the accent colour.
+function Theme.Link(parent, label, onClick)
+    local b = Compat.CreateFrame("Button", nil, parent)
+    b.label = Theme.Text(b, "small", C.accent)
+    b.label:SetPoint("CENTER")
+    function b.SetLabel(self, text)
+        self.label:SetText(text)
+        self:SetSize(self.label:GetStringWidth() + 4, 18)
+    end
+    b:SetLabel(label)
+    b:SetScript("OnEnter", function(self)
+        self.label:SetTextColor(1, 1, 1, 1)
+        if self.tooltip then Compat.ShowTooltip(self, self.tooltip) end
+    end)
+    b:SetScript("OnLeave", function(self)
+        self.label:SetTextColor(unpack(C.accent))
+        if self.tooltip then Compat.HideTooltip() end
+    end)
+    b:SetScript("OnClick", onClick)
+    return b
+end
+
+-- A flat checkbox look. It ignores the mouse: clicking anywhere on the row toggles it.
+function Theme.Checkbox(parent)
+    local box = Compat.CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    box:SetSize(14, 14)
+    box:EnableMouse(false)
+    Theme.Backdrop(box, { 0, 0, 0, 0.3 }, { 1, 1, 1, 0.25 })
+    box.mark = box:CreateTexture(nil, "OVERLAY")
+    box.mark:SetPoint("CENTER")
+    box.mark:SetSize(12, 12)
+    Compat.SetIcon(box.mark, "common-icon-checkmark", "Interface\\Buttons\\UI-CheckBox-Check")
+    function box.SetChecked(self, checked)
+        self.checked = checked
+        self.mark:SetShown(checked and true or false)
+        if checked then
+            self:SetBackdropColor(unpack(C.accent))
+            self:SetBackdropBorderColor(unpack(C.accent))
+        else
+            self:SetBackdropColor(0, 0, 0, 0.3)
+            self:SetBackdropBorderColor(1, 1, 1, 0.25)
+        end
+    end
+    function box.GetChecked(self) return self.checked end
+    box:SetChecked(false)
+    return box
+end
+
 -- A coloured dot (circle when the client can mask textures).
 function Theme.Dot(parent, size)
     local dot = parent:CreateTexture(nil, "ARTWORK")

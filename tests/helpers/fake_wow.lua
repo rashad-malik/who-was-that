@@ -220,6 +220,11 @@ function Fake.install()
     end
     G.GetRealZoneText = function() return w.zone end
 
+    G.IsShiftKeyDown = function() return w.shift == true end
+    G.IsControlKeyDown = function() return w.ctrl == true end
+    G.IsMetaKeyDown = function() return w.meta == true end
+    G.IsMacClient = function() return w.mac == true end
+
     G.C_PvP = { IsBattleground = function() return w.inBattleground end }
     G.Enum = { AddOnRestrictionType = { Combat = 0, Encounter = 1, PvPMatch = 3, Map = 4 } }
     G.C_RestrictedActions = {
