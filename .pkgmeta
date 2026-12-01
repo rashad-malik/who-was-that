@@ -1,0 +1,20 @@
+package-as: WhoWasThat
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+move-folders:
+  WhoWasThat/WhoWasThat: WhoWasThat
+
+ignore:
+  - tests
+  - tools
+  - .github
+  - docs
+  - .busted
+  - .luacheckrc
+  - .gitignore
+  - MAINTAINING.md
+  - README.md
+  - CHANGELOG.md

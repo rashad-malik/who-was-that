@@ -1,0 +1,24 @@
+# Local tooling
+.luarocks/
+lua_modules/
+.lua/
+.install/
+.release/
+.env
+*.zip
+
+# Editor and assistant files
+.vscode/
+.idea/
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+AGENTS.md
+.cursor/
+.cursorrules
+*.prompt.md
+prompts/
+
+# OS
+Thumbs.db
+.DS_Store

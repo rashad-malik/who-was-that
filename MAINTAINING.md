@@ -1,0 +1,80 @@
+# Maintaining Who Was That
+
+## Install for development
+
+Link the repo's addon folder into the Forever AddOns folder, so the game loads your working
+copy. In an **administrator** Command Prompt (not PowerShell; `mklink` is a cmd built-in):
+
+```cmd
+mklink /J "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\WhoWasThat" "<path to this repo>\WhoWasThat"
+```
+
+From PowerShell the same thing is:
+
+```powershell
+New-Item -ItemType Junction -Path "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\WhoWasThat" -Target "<path to this repo>\WhoWasThat"
+```
+
+After changing Lua files, `/reload` in game. After adding or renaming a file, restart the
+game (the TOC is only read at start-up).
+
+## Tests and lint
+
+Needs Docker Desktop running. From the repo root:
+
+```powershell
+.\tools\test.ps1                 # API usage list, luacheck, busted: the same as CI
+.\tools\test.ps1 -Only busted    # just the tests
+.\tools\test.ps1 -Rebuild        # rebuild the Lua 5.1 image (first run builds it anyway)
+```
+
+### The API usage list
+
+`tools/api_usage.txt` lists every Blizzard API, event and UI global we use. `.luacheckrc`
+builds `Compat.lua`'s allowed globals from it, and gives no other addon file any game globals
+at all, so luacheck fails if:
+
+- `Compat.lua` uses something that isn't in the list, or
+- any other file calls the game directly.
+
+After editing the list, regenerate the in-game copy that `/wwt check` uses:
+
+```powershell
+.\tools\test.ps1 -Only usage   # tells you if it's stale
+docker run --rm -v "${PWD}:/src" whowasthat-lua lua5.1 tools/check_usage.lua --write
+```
+
+To check the list against the Forever API reference locally, download its
+[`docs/api.json`](https://github.com/Atraeau/WoW-Addons/blob/main/docs/api.json) and run:
+
+```powershell
+.\tools\test.ps1 -ApiJson C:\path\to\api.json
+```
+
+`tools/api_baseline.txt` holds the signatures we last checked against. After fixing a
+change, refresh it with `lua tools/check_api.lua path/to/api.json --write-baseline`.
+
+## TOC file name
+
+The addon ships a single `WhoWasThat_Camelot.toc` ("Camelot" is Forever's game type):
+
+- The Forever client prefers a `_Camelot` TOC.
+- The retail client ignores it, so retail players never see the addon as "out of date".
+- BigWigs packager (v2.7.0 and later) reads the `_Camelot` suffix as Forever, so uploads are
+  filed under the right game version.
+
+`## AllowLoadGameType: camelot` isn't needed: the suffix already does that job.
+
+## How it works
+
+| File | What it does |
+|---|---|
+| `Compat.lua` | The only file that talks to the game. Fix patches here. |
+| `Locale/enUS.lua` | Every piece of text the player sees. |
+| `Core/Names.lua` | Turns the game's name spellings into "First Last". |
+| `Core/DB.lua` | Saved data shape, defaults and migrations. |
+| `Core/Recording.lua` | Whether we're recording or paused, and why. |
+| `Core/Diagnostics.lua` | `/wwt check`. |
+| `Core/Commands.lua` | `/wwt`. |
+| `Core/Main.lua` | Start-up and events. Loaded last. |
+| `Core/ApiUsage.lua` | Generated from `tools/api_usage.txt`. Don't edit by hand. |
