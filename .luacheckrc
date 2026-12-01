@@ -49,7 +49,6 @@ files["WhoWasThat/Compat.lua"] = {
         "WhoWasThatDB",
         "SLASH_WHOWASTHAT1",
         "WhoWasThatBindings",
-        "BINDING_HEADER_WHOWASTHAT",
         "BINDING_NAME_WHOWASTHAT_WINDOW",
         "BINDING_NAME_WHOWASTHAT_CARD",
         "BINDING_NAME_WHOWASTHAT_STAR",

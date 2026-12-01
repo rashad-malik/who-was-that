@@ -311,10 +311,9 @@ function Compat.AddToUnitMenus(title, describe)
 end
 
 -- Key bindings (Bindings.xml) call WhoWasThatBindings.<name>(); the labels show in the
--- game's Key Bindings screen.
-function Compat.SetBindings(actions, header, labels)
+-- game's Key Bindings screen, in a "Who Was That" section (Bindings.xml sets that).
+function Compat.SetBindings(actions, labels)
     WhoWasThatBindings = actions
-    BINDING_HEADER_WHOWASTHAT = header
     BINDING_NAME_WHOWASTHAT_WINDOW = labels.window
     BINDING_NAME_WHOWASTHAT_CARD = labels.card
     BINDING_NAME_WHOWASTHAT_STAR = labels.star

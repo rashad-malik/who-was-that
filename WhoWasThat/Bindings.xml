@@ -1,11 +1,12 @@
 <Bindings>
-    <Binding name="WHOWASTHAT_WINDOW" header="WHOWASTHAT" category="ADDONS">
+    <!-- category is shown as-is as the section name in the Key Bindings screen. -->
+    <Binding name="WHOWASTHAT_WINDOW" category="Who Was That">
         WhoWasThatBindings.ToggleWindow()
     </Binding>
-    <Binding name="WHOWASTHAT_CARD" category="ADDONS">
+    <Binding name="WHOWASTHAT_CARD" category="Who Was That">
         WhoWasThatBindings.ToggleCard()
     </Binding>
-    <Binding name="WHOWASTHAT_STAR" category="ADDONS">
+    <Binding name="WHOWASTHAT_STAR" category="Who Was That">
         WhoWasThatBindings.StarTarget()
     </Binding>
 </Bindings>

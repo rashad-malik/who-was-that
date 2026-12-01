@@ -24,7 +24,7 @@ Compat.SetBindings({
     ToggleWindow = function() ns.Window.Toggle() end,
     ToggleCard = function() ns.Card.Toggle() end,
     StarTarget = function() ns.Stars.ToggleUnit("target") end,
-}, L.ADDON_TITLE, {
+}, {
     window = L.BINDING_WINDOW,
     card = L.BINDING_CARD,
     star = L.BINDING_STAR,

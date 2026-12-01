@@ -135,8 +135,17 @@ describe("ways in", function()
 
     describe("key bindings", function()
         it("have names in the Key Bindings screen", function()
-            assert.equals("Who Was That", _G.BINDING_HEADER_WHOWASTHAT)
             assert.equals("Star your target", _G.BINDING_NAME_WHOWASTHAT_STAR)
+        end)
+
+        it("sit in their own Who Was That section, not the shared AddOns one", function()
+            local xml = assert(io.open("WhoWasThat/Bindings.xml")):read("*a")
+            local count = 0
+            for binding in xml:gmatch("<Binding [^>]*>") do
+                count = count + 1
+                assert.matches('category="Who Was That"', binding, 1, true)
+            end
+            assert.equals(3, count)
         end)
 
         it("toggle the window and card, and star the target", function()
