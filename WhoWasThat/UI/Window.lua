@@ -72,19 +72,44 @@ local function players()
     return db and db.players or {}
 end
 
+Window.FOOTER_PAD = 14
+Window.FOOTER_GAP = 10
+
 -- Footer: "4 players · Select all" or "2 selected · Select all · Clear", and the copy button.
+-- In a narrow window it drops "Select all" first, then shortens the copy button, so
+-- nothing overlaps.
 function Window.UpdateFooter()
     local f = frame
     local selected = selection:Count()
+    local amount = Format.Thousands(selected)
     if selected > 0 then
-        f.count:SetText(L.SELECTED:format(Format.Thousands(selected)))
-        f.copyButton:SetLabel(selected == 1 and L.COPY_ONE or L.COPY_MANY:format(Format.Thousands(selected)))
+        f.count:SetText(L.SELECTED:format(amount))
+        f.copyButton:SetLabel(selected == 1 and L.COPY_ONE or L.COPY_MANY:format(amount))
         f.copyButton:Show()
     else
         f.count:SetText(L.PLAYERS_SHOWN:format(Format.Thousands(#view)))
         f.copyButton:Hide()
     end
-    f.selectAll:SetShown(#view > 0 and not selection:AllSelected(view))
+
+    local gap = Window.FOOTER_GAP
+    local function leftEnd(withSelectAll)
+        local x = Window.FOOTER_PAD + f.count:GetStringWidth()
+        if withSelectAll then x = x + gap + f.selectAll:GetWidth() end
+        if selected > 0 then x = x + gap + f.clear:GetWidth() end
+        return x
+    end
+    local function rightStart()
+        local x = f:GetWidth() - 24 - f.saveButton:GetWidth()
+        if selected > 0 then x = x - 8 - f.copyButton:GetWidth() end
+        return x
+    end
+    local showSelectAll = #view > 0 and not selection:AllSelected(view)
+    if showSelectAll and leftEnd(true) + gap > rightStart() then showSelectAll = false end
+    if selected > 0 and leftEnd(false) + gap > rightStart() then
+        f.copyButton:SetLabel(L.COPY_SHORT:format(amount))
+    end
+
+    f.selectAll:SetShown(showSelectAll)
     f.clear:SetShown(selected > 0)
     f.selectAll:ClearAllPoints()
     f.selectAll:SetPoint("LEFT", f.count, "RIGHT", 10, 0)
@@ -334,9 +359,9 @@ local function build()
 
     f.list = ScrollList.Create(area, Rows.Extent, Rows.Init)
     f.list.box:SetPoint("TOPLEFT", area, "TOPLEFT", 0, 0)
-    f.list.box:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -14, 4)
-    f.list.bar:SetPoint("TOPLEFT", f.list.box, "TOPRIGHT", 3, 0)
-    f.list.bar:SetPoint("BOTTOMLEFT", f.list.box, "BOTTOMRIGHT", 3, 0)
+    f.list.box:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", -24, 4)
+    f.list.bar:SetPoint("TOPLEFT", f.list.box, "TOPRIGHT", 6, 0)
+    f.list.bar:SetPoint("BOTTOMLEFT", f.list.box, "BOTTOMRIGHT", 6, 0)
 
     f.empty = Theme.Text(area, "body", C.faint)
     f.empty:SetPoint("CENTER", 0, 20)
@@ -347,7 +372,10 @@ local function build()
     f:SetScript("OnShow", function()
         if dirty then Window.Refresh() end
     end)
-    f:SetScript("OnSizeChanged", function() Window.LayoutChips(f) end)
+    f:SetScript("OnSizeChanged", function()
+        Window.LayoutChips(f)
+        Window.UpdateFooter()
+    end)
     restorePosition()
     Window.LayoutChips(f)
 end

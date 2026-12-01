@@ -102,6 +102,42 @@ describe("selecting and copying", function()
         assert.is_false(rows[4].check:GetChecked())
     end)
 
+    describe("footer in a narrow window", function()
+        local function resize(width)
+            window():SetWidth(width)
+            Fake.run(window(), "OnSizeChanged")
+        end
+
+        it("shows everything when there's room", function()
+            click(playerRows()[1])
+            resize(460)
+            assert.is_true(window().selectAll:IsShown())
+            assert.equals("Copy 1 player", window().copyButton.label.text)
+        end)
+
+        it("drops 'Select all' before anything overlaps", function()
+            click(playerRows()[1])
+            resize(380)
+            assert.is_false(window().selectAll:IsShown())
+            assert.is_true(window().clear:IsShown())
+            assert.equals("Copy 1 player", window().copyButton.label.text)
+        end)
+
+        it("shortens the copy button when even that isn't enough", function()
+            click(playerRows()[1])
+            resize(300)
+            assert.equals("Copy 1", window().copyButton.label.text)
+            assert.is_true(window().clear:IsShown())
+        end)
+
+        it("brings 'Select all' back when the window widens", function()
+            click(playerRows()[1])
+            resize(380)
+            resize(460)
+            assert.is_true(window().selectAll:IsShown())
+        end)
+    end)
+
     it("forgets ticks on players that were removed", function()
         click(playerRows()[1])
         ns.db.players["Player-1-1"] = nil
@@ -151,6 +187,24 @@ describe("selecting and copying", function()
             Fake.run(copyBox().edit, "OnKeyDown", "C")
             w.runTimers()
             assert.is_false(copyBox():IsShown())
+        end)
+
+        it("selects all the text again when Ctrl or Cmd goes down", function()
+            Fake.run(playerRows()[1].copyButton, "OnClick")
+            local edit = copyBox().edit
+            for _, key in ipairs({ "LCTRL", "RCTRL", "LMETA", "RMETA" }) do
+                edit.highlighted = false   -- a click or arrow key cleared it
+                Fake.run(edit, "OnKeyDown", key)
+                assert.is_true(edit.highlighted, key)
+            end
+        end)
+
+        it("selects all the text again after a click inside", function()
+            Fake.run(playerRows()[1].copyButton, "OnClick")
+            local edit = copyBox().edit
+            edit.highlighted = false
+            Fake.run(edit, "OnMouseUp", "LeftButton")
+            assert.is_true(edit.highlighted)
         end)
 
         it("ignores C without Ctrl", function()
