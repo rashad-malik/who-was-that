@@ -30,5 +30,8 @@ UI\NoteBox.lua
 UI\Confirm.lua
 UI\Stars.lua
 UI\Window.lua
+UI\Card.lua
+UI\MinimapButton.lua
+UI\Integrations.lua
 Core\Commands.lua
 Core\Main.lua

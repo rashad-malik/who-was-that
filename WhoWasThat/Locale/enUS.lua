@@ -13,7 +13,6 @@ L.HELP_TOGGLE = "/wwt  open or close the window"
 L.HELP_CARD = "/wwt card  show or hide the target card"
 L.HELP_CHECK = "/wwt check  run a quick check of the game and your saved data"
 L.HELP_HELP = "/wwt help  show this list"
-L.NOT_YET = "That part isn't ready yet. It's coming in a later update."
 
 -- Main window
 L.TAB_LOG = "Log %s"
@@ -39,6 +38,22 @@ L.COPY_HINT_MAC = "Press Cmd+C to copy"
 L.COPIED = "Copied"
 L.SAVE_NOW = "Save now"
 L.SAVE_NOW_TIP = "Reloads your interface so the game writes your data to disk now. WoW only saves addon data when you log out or reload, so if the game crashes, anything recorded since then is lost."
+
+-- Target card
+L.CARD_EMPTY = "Target a player to see who they are."
+L.CARD_HIDDEN = "The game is hiding who this player is."
+L.KEEP = "Keep"
+L.KEPT = "Kept"
+
+-- Minimap button, menus and key bindings
+L.MINIMAP_TIP_LEFT = "Click: target card"
+L.MINIMAP_TIP_RIGHT = "Right-click: open the window"
+L.MINIMAP_TIP_DRAG = "Drag to move"
+L.MENU_KEEP = "Keep (star)"
+L.MENU_UNSTAR = "Unstar"
+L.BINDING_WINDOW = "Open or close the window"
+L.BINDING_CARD = "Show or hide the target card"
+L.BINDING_STAR = "Star your target"
 
 -- This session
 L.TAB_SESSION = "This session %s"
