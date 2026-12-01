@@ -7,6 +7,12 @@ Every character has a **GUID**: a fixed ID like `Player-6945-00977D4A` that stay
 when they rename. Who Was That keeps each player's full name together with their GUID, so
 the record still points at the right person weeks later.
 
+![The Log: search, filters, selection, stars, Copy and Save now](docs/screenshots/log.png)
+
+![The target card: name, class, level, guild and GUID, with Keep and Copy](docs/screenshots/card.png)
+
+![The copy box: one player per line, name and GUID, ready for Ctrl+C](docs/screenshots/copy.png)
+
 ## What it records
 
 | Who | How | Kept for |
