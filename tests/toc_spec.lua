@@ -26,7 +26,7 @@ describe("the TOC", function()
         assert.matches("## Title: Who Was That\n", text, 1, true)
         assert.matches("## Version: @project-version@\n", text, 1, true)
         assert.matches("## SavedVariables: WhoWasThatDB\n", text, 1, true)
-        assert.matches("## IconTexture: ", text, 1, true)
+        assert.matches("## IconTexture: Interface\\Icons\\Ability_Rogue_Disguise\n", text, 1, true)
         assert.matches("## Notes: ", text, 1, true)
     end)
 

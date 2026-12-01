@@ -3,7 +3,7 @@
 ## Notes: Remembers the players you group with, by name and GUID, so you can report bad behaviour later, even if they rename.
 ## Author: rashad-malik
 ## Version: @project-version@
-## IconTexture: Interface\Icons\INV_Misc_Spyglass_03
+## IconTexture: Interface\Icons\Ability_Rogue_Disguise
 ## SavedVariables: WhoWasThatDB
 
 Locale\enUS.lua

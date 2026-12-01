@@ -7,7 +7,7 @@ local Theme = {}
 ns.Theme = Theme
 
 Theme.WHITE = "Interface\\Buttons\\WHITE8X8"
-Theme.ICON = "Interface\\Icons\\INV_Misc_Spyglass_03"
+Theme.ICON = "Interface\\Icons\\Ability_Rogue_Disguise"
 Theme.CIRCLE_MASK = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
 
 local C = {
